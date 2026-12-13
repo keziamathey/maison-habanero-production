@@ -1,0 +1,2 @@
+// Données vides : les vraies données viennent de la synchro ou d'un import
+window.MH_DEFAULT_STATE={"v": 1, "savedAt": 0, "loss": 10, "formats": [{"id": "f30", "name": "Pot 30 ml", "g": 30, "perCarton": 15, "perPallet": 100}, {"id": "f125", "name": "Pot 156 ml (125 g)", "g": 125, "perCarton": 15, "perPallet": 100}], "recipes": [], "plan": {}, "prices": {}, "cost": {"perKgChili": 0, "fixed": 0, "sale": {}}};

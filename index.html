@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maison Habanero Production</title>
+<meta name="theme-color" content="#b5121b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MH Production">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fiche de fabrication d'atelier, nette et chiffrée
+   IDEA: un bon de production qu'on remplit, le résultat à côté
+   PICTURE: le total de piments en grand + barre empilée par recette
+   COLOUR and TYPE: rouge piment, jaune habanero, vert citron vert ; Archivo
+   LAYOUT: bandeau résultat, plan, liste d'achat, emballages, détail, recettes */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf3,#17100e);--ink:light-dark(#1d1412,#f6ece4);--mut:light-dark(#6d5d57,#b9a79e);
+--card:light-dark(#ffffff,#221815);--line:light-dark(#eadbd0,#3a2b26);--red:#b5121b;--red2:light-dark(#8f0d14,#e0353d);--yel:#ffb703;--grn:#4f8a10}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:6px}h3{font-size:19px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--red);color:#fff}
+.top .lead{color:#ffe1d6;max-width:62ch;margin:8px 0 0}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end;margin-top:26px}
+.big{font-size:clamp(56px,10vw,112px);font-weight:800;line-height:.95;color:var(--yel);white-space:nowrap}
+.big small{font-size:.38em;color:#fff;margin-left:8px}
+.stack-bar{display:flex;height:22px;border-radius:4px;overflow:hidden;background:#ffffff26;margin-top:16px}
+.stack-bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:#ffe1d6}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid #ffffff55}
+.kpis div{padding:12px 0;border-bottom:1px solid #ffffff33}
+.kpis b{display:block;font-size:30px;line-height:1.1;white-space:nowrap}.kpis span{font-size:14px;color:#ffe1d6}
+.sec{border-bottom:1px solid var(--line)}
+.sub{color:var(--mut);margin:0 0 18px;max-width:70ch}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;font-weight:600;color:var(--mut)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:800;border-bottom:0}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--red)}
+input[type=color]{padding:3px;width:52px}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{border-color:transparent;background:transparent;color:var(--red2)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;margin:18px 0}
+.ctl label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.bar{height:10px;border-radius:3px;background:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:hidden}
+.card table{background:transparent}
+details.card>summary{cursor:pointer;font-weight:800;font-size:18px;list-style:none;display:flex;gap:10px;align-items:center;min-height:44px}
+details.card>summary::after{content:"Modifier";margin-left:auto;font-size:14px;font-weight:600;color:var(--red2)}
+details[open].card>summary::after{content:"Fermer"}
+.f2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr) minmax(0,1.5fr) auto;gap:10px;margin:12px 0}
+.f2 label{font-size:13px;color:var(--mut);display:grid;gap:3px}
+.ing td{padding:4px 4px}.ing input{min-height:40px}
+/*save*/.save{position:sticky;bottom:0;z-index:5;background:var(--ink);color:var(--bg);padding:12px max(5vw,16px);display:none}
+.save.on{display:block}.save .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.note{font-size:14px;color:var(--mut)}
+.toast{font-size:14px;color:var(--grn);font-weight:600}
+.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.f2{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.bar,.stack-bar span{transition:width .3s}}
+
+.top{padding-top:max(env(safe-area-inset-top),20px)}.hl{color:#ffe1d6;font-size:15px}
+.appbar{display:flex;justify-content:space-between;align-items:center;gap:12px}.appbar h1{font-size:clamp(26px,5vw,40px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-size:13px;font-weight:600;color:var(--mut);text-decoration:none}
+.tabs a svg{width:22px;height:22px}.tabs a[aria-current=page]{color:var(--red2)}
+main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+#status{font-size:14px;color:#ffe1d6;min-height:1.2em}
+.ctl label input{width:170px}
+@media(min-width:900px){.tabs{position:sticky;top:0;bottom:auto;grid-template-columns:repeat(5,auto);justify-content:center;gap:8px;border-top:0;border-bottom:1px solid var(--line)}.tabs a{flex-direction:row;padding:0 16px}main{padding-bottom:0}}
+@media(max-width:600px){.barcol{display:none!important}.kpis b{font-size:22px}.kpis span{font-size:13px}.big{font-size:64px}.hero{margin-top:14px;gap:14px}.top{padding-bottom:18px}.appbar h1{font-size:24px}.legend{font-size:13px}}
+body:not(.on-plan) #hero{display:none}
+.pcell{width:120px}.gcell{width:100px}@media(max-width:600px){.stack td.pcell{width:auto}.stack td.pcell input{width:140px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="band top"><div class="wrap">
+  <div class="appbar"><h1>Maison Habanero Production</h1></div>
+  <div id="status" role="status"></div>
+  <div class="hero" id="hero"></div>
+</div></div>
+<nav class="tabs" aria-label="Sections"><a href="#plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Plan</span></a><a href="#achats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1.5 12h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span>Achats</span></a><a href="#revient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5M7.5 11h6M7.5 13.5h6"/></svg><span>Coût</span></a><a href="#recettes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h10l3 3v15H6z"/><path d="M9 10h7M9 14h7"/></svg><span>Recettes</span></a><a href="#reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Réglages</span></a></nav>
+<main>
+<section class="band sec" data-view="plan"><div class="wrap">
+  <h2>Plan de production</h2>
+  <p class="sub">Nombre de pots à produire par recette et par format. Tout se recalcule tout de suite.</p>
+  <div class="row" style="margin-bottom:14px">
+    <button data-preset="25000">Via Luna, 25 000 pots 156 ml</button>
+    <button data-preset="50000">Via Luna, 50 000 pots 156 ml</button>
+    <button class="ghost" data-preset="0">Tout remettre à zéro</button>
+  </div>
+  <div id="planTable"></div>
+  <div class="ctl"><label>Marge de pertes (%)<input type="number" min="0" step="0.5" inputmode="decimal" id="loss"></label></div>
+  <h2 style="margin-top:28px">Détail par recette</h2><p class="sub">Quantités à peser pour chaque recette.</p>
+  <div class="grid" id="detail"></div>
+</div></section>
+<section class="band sec" data-view="achats" hidden><div class="wrap">
+  <div class="row" style="justify-content:space-between"><h2>Liste d'achat</h2><button id="copyBtn">Copier pour Excel</button></div>
+  <p class="sub">Ingrédients additionnés sur toutes les recettes, pertes comprises (piments en rouge). Touchez un prix pour le changer.</p>
+  <div id="buy"></div><h3 style="margin:28px 0 10px">Emballages et étiquettes</h3><div id="buyPack"></div>
+</div></section>
+<section class="band sec" data-view="revient" hidden><div class="wrap">
+  <h2>Coût de revient</h2>
+  <p class="sub">Ingrédients, emballages et sous-traitance, par recette et par pot. La sous-traitance est répartie selon les kilos de piment de chaque recette.</p>
+  <div class="ctl" id="costCtl"></div><div id="revient"></div>
+  <p class="note">Sous-traitance : production de juin 2026 au Groupe Foes, 400 kg de piment pour 3 128,98 € HT, soit environ 7,82 € par kg de piment.</p>
+</div></section>
+<section class="band sec" data-view="recettes" hidden><div class="wrap">
+  <h2>Mes recettes</h2>
+  <p class="sub">Chaque recette est un lot réel : les grammes de chaque ingrédient et le nombre de pots obtenus. Cochez « piment » pour les piments frais.</p>
+  <div class="grid" id="recipes"></div>
+  <div class="row" style="margin-top:16px"><button id="addRecipe">Ajouter une recette</button></div>
+</div></section>
+<section class="band" data-view="reglages" hidden><div class="wrap">
+  <h2>Formats et emballages</h2><p class="sub">Poids net, conditionnement et prix HT des emballages, par pièce.</p>
+  <div class="scroll"><div id="formats" style="min-width:1200px"></div></div>
+  <h2 style="margin-top:32px">Synchronisation</h2><p class="sub">Chaque membre de l’équipe se connecte avec son compte : tout le monde voit et modifie les mêmes données, mises à jour automatiquement.</p><div class="card" id="syncBox"></div>
+  <h2 style="margin-top:32px">Mes données</h2>
+  <p class="sub">Tes données sont enregistrées automatiquement sur cet appareil. Exporte-les pour les garder en sécurité ou les passer sur un autre appareil.</p>
+  <div class="row"><button id="exportBtn">Exporter mes données</button><label class="row" style="gap:8px"><span class="note">Importer :</span><input type="file" id="importFile" accept="application/json,.json" style="width:auto;min-height:auto;border:0"></label><button class="ghost" id="resetBtn">Revenir aux données d’origine</button></div>
+</div></section>
+</main>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
