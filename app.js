@@ -152,11 +152,13 @@ function renderAtelier(){
   if(!S.recipes.find(r=>r.id===W.rid))W.rid=S.recipes[0]?.id||'';
   const r=S.recipes.find(x=>x.id===W.rid);
   if(!r){el.innerHTML='<div class="card note">Ajoute d’abord une recette.</div>';document.getElementById('lotForm').innerHTML='';renderLots();return}
-  const n=Math.max(0.5,+W.n||1),rows=r.ings.map((i,ii)=>({ii,n:i.n,g:(+i.g||0)*n,p:i.p})).filter(i=>i.n);
+  const chiliLot=r.ings.filter(i=>i.p).reduce((a,i)=>a+(+i.g||0),0);
+  const n=Math.max(0.05,+W.n||1),rows=r.ings.map((i,ii)=>({ii,n:i.n,g:(+i.g||0)*n,p:i.p})).filter(i=>i.n);
   const done=rows.filter(i=>W.done.includes(i.ii)).length;
   el.innerHTML=`<div class="seg rsel" role="group" aria-label="Recette">${S.recipes.map(x=>`<button data-wr="${esc(x.id)}" aria-pressed="${x.id===r.id}" style="--c:${col(x.color)}"><span class="dot"></span>${esc(x.name)}</button>`).join('')}</div>
-  <div class="card wk"><div class="wkh"><div><small>Nombre de lots</small><div class="stp"><button data-wn="-0.5" aria-label="Moins">−</button><b class="tn">${nf(n,n%1?1:0)}</b><button data-wn="0.5" aria-label="Plus">+</button></div></div>
-  <div class="pp"><b class="tn" style="color:var(--ink)">${done}/${rows.length}</b><small>pesés · ≈ ${nf(n*(+r.yieldPots||0))} pots</small></div></div>
+  <div class="card wk"><label class="fld kgin">J’ai combien de kg de piment ?<span class="row" style="flex-wrap:nowrap;gap:8px"><input type="number" min="0" step="0.1" inputmode="decimal" id="wKg" data-ro-ok value="${chiliLot?+(n*chiliLot/1000).toFixed(2):''}" placeholder="${nf(chiliLot/1000,1)}"><span style="color:var(--ink);font-weight:700">kg</span></span></label>
+  <div class="wkh"><div><small>Nombre de lots</small><div class="stp"><button data-wn="-0.5" aria-label="Moins">−</button><b class="tn">${nf(n,Number.isInteger(n*2)?1:2).replace(/,0$/,'')}</b><button data-wn="0.5" aria-label="Plus">+</button></div></div>
+  <div class="pp"><b class="tn" style="color:var(--ink)">${done}/${rows.length}</b><small>pesés</small></div></div><div class="potsres">≈ <b>${nf(Math.floor(n*(+r.yieldPots||0)))} pots</b> de ${esc((S.formats.find(f=>f.id===r.yieldFmt)||{}).name||'')}<span class="note"> · ${nf(r.yieldPots)} pots par lot de ${nf(chiliLot/1000,1)} kg de piment</span></div><div style="display:none"><div></div></div>
   <div class="prog"><span style="width:${rows.length?done/rows.length*100:0}%;background:${col(r.color)}"></span></div>
   <div class="wl">${rows.map(i=>`<button class="wi${W.done.includes(i.ii)?' ok':''}" data-wi="${i.ii}" aria-pressed="${W.done.includes(i.ii)}"><span class="ck" aria-hidden="true"></span><span class="m">${esc(i.n)}${i.p?'<small>piment</small>':''}</span><span class="w tn">${esc(fmtW(i.g))}</span></button>`).join('')}</div>
   <div class="row" style="margin-top:14px"><button class="ghost" data-wreset>Recommencer</button><button class="pri" style="margin-left:auto" data-wfinish>Lot terminé</button></div>
@@ -471,6 +473,7 @@ function changed(full){if(RO())return;clearTimeout(saveT);saveT=setTimeout(persi
 document.addEventListener('input',e=>{if(e.target.closest('#printView')){layoutLabels();return}
   const t=e.target,d=t.dataset,v=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?0:+t.value):t.value;
   if(t.closest('#lotForm')||t.closest('#shipForm')||t.closest('#printView'))return;
+  if(t.id==='wKg')return;
   if(t.id==='traceQ'){traceQ=t.value;renderTrace();return}
   if(d.lqc){const[id,k]=d.lqc.split('|');const l=S.lots.find(x=>x.id===id);if(l){l.qc=l.qc||{};if(t.value==='')delete l.qc[k];else l.qc[k]=k==='seal'?t.value:+t.value;refreshBadge(id);clearTimeout(saveT);saveT=setTimeout(persist,400)}return}
   if(d.lin){const[id,k,f]=d.lin.split('|');const l=S.lots.find(x=>x.id===id);if(l){l.inLots=l.inLots||{};const v=l.inLots[k]=l.inLots[k]||{};if(t.value)v[f]=t.value;else delete v[f];if(!Object.keys(v).length)delete l.inLots[k];clearTimeout(saveT);saveT=setTimeout(persist,400)}return}
@@ -494,6 +497,7 @@ document.addEventListener('input',e=>{if(e.target.closest('#printView')){layoutL
 });
 document.addEventListener('change',e=>{const t=e.target;setTimeout(()=>onChange(t),0)});
 function onChange(t){const d=t.dataset;
+  if(t.id==='wKg'){const r=S.recipes.find(x=>x.id===W.rid);const cl=r?r.ings.filter(i=>i.p).reduce((a,i)=>a+(+i.g||0),0):0;if(cl&&+t.value>0){W.n=Math.round(+t.value*1000/cl*1000)/1000;saveW();renderAtelier()}return}
   if(t.closest('#printView')){layoutLabels();return}
   if(d.lqc&&t.tagName==='SELECT'){const[id]=d.lqc.split('|');const l=S.lots.find(x=>x.id===id);if(l){l.qc=l.qc||{};if(t.value)l.qc.seal=t.value;else delete l.qc.seal;refreshBadge(id);persist()}return}
   if(d.qclim){renderStock();return}
