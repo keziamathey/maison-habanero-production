@@ -50,71 +50,78 @@ function calc(){
 
 const TABS=[['plan','Plan'],['achats','Achats'],['revient','Coût'],['recettes','Recettes'],['reglages','Réglages']];
 function tab(){const h=location.hash.slice(1);return TABS.some(t=>t[0]===h)?h:'plan'}
+const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const FMTK=[['g','Poids net (g)','0.1'],['perCarton','Pots par carton','1'],['perPallet','Cartons par palette','1'],['pJar','Bocal €','0.001'],['pLid','Couvercle €','0.001'],['pLab','Étiquette pot €','0.001'],['pLabLid','Étiquette couvercle €','0.001'],['pCarton','Carton €','0.001'],['palJar','Bocaux par palette fourn.','1'],['palLid','Couvercles par palette fourn.','1'],['palShip','Livraison palette €','0.01'],['fixed','Port fixe €','0.01']];
+function recipeHead(r){return `<span class="dot" style="--c:${col(r.color)}"></span><span class="t"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small></span>${CHEV}`}
 
 function renderAll(){
   const t=tab();
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+t?'page':'false'));
-  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==t);document.body.classList.toggle('on-plan',t==='plan');
-  document.getElementById('planTable').innerHTML=`<table class="stack"><thead><tr><th>Recette</th>${S.formats.map(f=>`<th class="num">${esc(f.name)}</th>`).join('')}<th class="num">Produit fini</th></tr></thead>
-    <tbody>${S.recipes.map(r=>`<tr><td><span class="dot" style="background:${col(r.color)}"></span><b>${esc(r.name)}</b></td>${S.formats.map(f=>`<td><input type="number" min="0" step="1" inputmode="numeric" data-plan="${esc(r.id)}" data-f="${esc(f.id)}" value="${+((S.plan[r.id]||{})[f.id])||0}" aria-label="${esc(r.name)} ${esc(f.name)}"></td>`).join('')}<td class="num" data-fin="${esc(r.id)}"></td></tr>`).join('')}</tbody>
-    <tfoot><tr><td>Total</td>${S.formats.map(f=>`<td class="num" data-ftot="${esc(f.id)}"></td>`).join('')}<td class="num" id="finTot"></td></tr></tfoot></table>`;
+  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==t);
+  document.getElementById('planTable').innerHTML=S.recipes.map(r=>`<div class="card rc" style="--c:${col(r.color)}"><div class="rh"><div><b>${esc(r.name)}</b><small>${esc(r.desc)}</small></div><div class="fin" data-fin="${esc(r.id)}"></div></div>
+    <div class="fgrid">${S.formats.map(f=>`<label class="fld">${esc(f.name)}<input type="number" min="0" step="1" inputmode="numeric" data-plan="${esc(r.id)}" data-f="${esc(f.id)}" value="${+((S.plan[r.id]||{})[f.id])||0}"></label>`).join('')}</div></div>`).join('')
+    +`<div class="tot"><div>Total <span id="ftots"></span></div><div class="tn" id="finTot"></div></div>`;
   document.getElementById('loss').value=+S.loss||0;
-  document.getElementById('costCtl').innerHTML=`<label>Sous-traitance (€ HT par kg de piment)<input type="number" min="0" step="0.01" inputmode="decimal" data-cost="perKgChili" value="${+(S.cost||{}).perKgChili||0}"></label>
-    <label>Autres frais fixes (€ HT)<input type="number" min="0" step="1" inputmode="decimal" data-cost="fixed" value="${+(S.cost||{}).fixed||0}"></label>
-    ${S.formats.map(f=>`<label>Prix de vente HT, ${esc(f.name.toLowerCase())}<input type="number" min="0" step="0.01" inputmode="decimal" data-sale="${esc(f.id)}" value="${esc(((S.cost||{}).sale||{})[f.id]??'')}" placeholder="facultatif"></label>`).join('')}`;
+  document.getElementById('costCtl').innerHTML=`<label class="fld">Sous-traitance €/kg piment<input type="number" min="0" step="0.01" inputmode="decimal" data-cost="perKgChili" value="${+(S.cost||{}).perKgChili||0}"></label>
+    <label class="fld">Autres frais fixes €<input type="number" min="0" step="1" inputmode="decimal" data-cost="fixed" value="${+(S.cost||{}).fixed||0}"></label>
+    ${S.formats.map(f=>`<label class="fld">Prix de vente, ${esc(f.name.toLowerCase())}<input type="number" min="0" step="0.01" inputmode="decimal" data-sale="${esc(f.id)}" value="${esc(((S.cost||{}).sale||{})[f.id]??'')}" placeholder="facultatif"></label>`).join('')}`;
   document.getElementById('recipes').innerHTML=S.recipes.map(recipeEditor).join('');
-  document.getElementById('formats').innerHTML=`<table class="stack"><thead><tr><th>Format</th><th class="num">Poids net (g)</th><th class="num">Pots par carton</th><th class="num">Cartons par palette</th><th class="num">Bocal €</th><th class="num">Couvercle €</th><th class="num">Étiq. corps €</th><th class="num">Étiq. couvercle €</th><th class="num">Carton €</th><th class="num">Bocaux par palette fourn.</th><th class="num">Couvercles par palette fourn.</th><th class="num">Livraison palette €</th><th class="num">Port fixe €</th></tr></thead>
-    <tbody>${S.formats.map((f,i)=>`<tr><td><input data-fmt="${i}" data-k="name" value="${esc(f.name)}" aria-label="Nom du format"></td><td><input type="number" min="0" step="0.1" inputmode="decimal" data-fmt="${i}" data-k="g" value="${+f.g||0}"></td><td><input type="number" min="0" inputmode="numeric" data-fmt="${i}" data-k="perCarton" value="${+f.perCarton||0}"></td><td><input type="number" min="0" inputmode="numeric" data-fmt="${i}" data-k="perPallet" value="${+f.perPallet||0}"></td>${['pJar','pLid','pLab','pLabLid','pCarton','palJar','palLid','palShip','fixed'].map(k=>`<td><input type="number" min="0" step="0.001" inputmode="decimal" data-fmt="${i}" data-k="${k}" value="${+f[k]||0}"></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  document.getElementById('formats').innerHTML=S.formats.map((f,i)=>`<div class="card"><label class="fld" style="margin-bottom:12px">Nom du format<input data-fmt="${i}" data-k="name" value="${esc(f.name)}" style="font-weight:700"></label>
+    <div class="fgrid">${FMTK.map(([k,l,s])=>`<label class="fld">${l}<input type="number" min="0" step="${s}" inputmode="decimal" data-fmt="${i}" data-k="${k}" value="${+f[k]||0}"></label>`).join('')}</div></div>`).join('');
   renderResults();
 }
 
 function recipeEditor(r,ri){
-  return `<details class="card" data-ri="${ri}"><summary><span class="dot" style="background:${col(r.color)}"></span>${esc(r.name)}<span class="note" style="font-weight:400">${esc(r.desc)}</span></summary>
-  <div class="f2"><label>Nom<input data-r="${ri}" data-k="name" value="${esc(r.name)}"></label><label>Pots obtenus par lot<input type="number" min="1" inputmode="numeric" data-r="${ri}" data-k="yieldPots" value="${+r.yieldPots||0}"></label><label>Format<select data-r="${ri}" data-k="yieldFmt">${S.formats.map(f=>`<option value="${esc(f.id)}" ${f.id===r.yieldFmt?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label><label>Couleur<input type="color" data-r="${ri}" data-k="color" value="${col(r.color)}"></label></div>
-  <label class="note" style="display:grid;gap:3px;margin-bottom:10px">Description<input data-r="${ri}" data-k="desc" value="${esc(r.desc)}"></label>
-  <table class="ing"><thead><tr><th>Ingrédient</th><th class="num">g par lot</th><th>Piment</th><th></th></tr></thead><tbody>
-  ${r.ings.map((i,ii)=>`<tr><td><input data-r="${ri}" data-i="${ii}" data-k="n" value="${esc(i.n)}" aria-label="Ingrédient"></td><td class="gcell"><input type="number" min="0" step="any" inputmode="decimal" data-r="${ri}" data-i="${ii}" data-k="g" value="${+i.g||0}" aria-label="Grammes"></td><td><input type="checkbox" data-r="${ri}" data-i="${ii}" data-k="p" ${i.p?'checked':''} aria-label="Piment frais"></td><td><button class="ghost" data-del-ing="${ri}:${ii}" aria-label="Retirer l'ingrédient">Retirer</button></td></tr>`).join('')}
-  </tbody></table>
-  <div class="row" style="margin-top:10px;justify-content:space-between"><button data-add-ing="${ri}">Ajouter un ingrédient</button><button class="ghost" data-del-r="${ri}">Supprimer la recette</button></div></details>`;
+  return `<details class="card" data-ri="${ri}"><summary>${recipeHead(r)}</summary>
+  <div class="fgrid"><label class="fld full">Nom<input data-r="${ri}" data-k="name" value="${esc(r.name)}"></label>
+  <label class="fld full">Description<input data-r="${ri}" data-k="desc" value="${esc(r.desc)}"></label>
+  <label class="fld">Pots par lot<input type="number" min="1" inputmode="numeric" data-r="${ri}" data-k="yieldPots" value="${+r.yieldPots||0}"></label>
+  <label class="fld">Format<select data-r="${ri}" data-k="yieldFmt">${S.formats.map(f=>`<option value="${esc(f.id)}" ${f.id===r.yieldFmt?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>
+  <label class="fld">Couleur<input type="color" data-r="${ri}" data-k="color" value="${col(r.color)}"></label></div>
+  <div class="ings"><div class="ingh"><span>Ingrédient</span><span style="text-align:right">g / lot</span><span>Type</span><span></span></div>
+  ${r.ings.map((i,ii)=>`<div class="ingr"><input data-r="${ri}" data-i="${ii}" data-k="n" value="${esc(i.n)}" aria-label="Ingrédient" placeholder="Ingrédient"><input type="number" min="0" step="any" inputmode="decimal" data-r="${ri}" data-i="${ii}" data-k="g" value="${+i.g||0}" aria-label="Grammes par lot"><label class="tg"><input type="checkbox" data-r="${ri}" data-i="${ii}" data-k="p" ${i.p?'checked':''}>Piment</label><button class="x" data-del-ing="${ri}:${ii}" aria-label="Retirer ${esc(i.n)}">×</button></div>`).join('')}</div>
+  <div class="row" style="margin-top:12px;justify-content:space-between"><button data-add-ing="${ri}">+ Ingrédient</button><button class="ghost" data-del-r="${ri}">Supprimer la recette</button></div></details>`;
 }
 
 function renderResults(){
   const C=calc(),tot=C.finG||1;
-  document.getElementById('hero').innerHTML=`<div><div class="hl">Piments frais à commander</div>
-    <div class="big">${esc(fmtKg(C.chiliG))}</div>
-    <div class="stack-bar">${C.per.map(p=>`<span style="width:${p.fg/tot*100}%;background:${col(p.r.color)}"></span>`).join('')}</div>
-    <div class="legend">${C.per.map(p=>`<span><i style="background:${col(p.r.color)}"></i>${esc(p.r.name)} ${nf(p.fg/tot*100,0)} %</span>`).join('')}</div></div>
-    <div class="kpis"><div><b>${nf(C.pots)}</b><span>pots au total</span></div><div><b>${esc(fmtKg(C.finG))}</b><span>de produit fini</span></div>
-    <div><b>${esc(eur(C.rev.total))}</b><span>coût de revient HT, ${esc(eur(C.pots?C.rev.total/C.pots:0))} par pot</span></div><div><b>${nf(C.palJ)}</b><span>palette${C.palJ>1?'s':''} de bocaux, ${nf(C.cartons)} cartons</span></div></div>`;
-  C.per.forEach(p=>{const el=document.querySelector(`[data-fin="${CSS.escape(p.r.id)}"]`);if(el)el.textContent=fmtKg(p.fg)});
-  C.pack.forEach(x=>{const el=document.querySelector(`[data-ftot="${CSS.escape(x.f.id)}"]`);if(el)el.textContent=nf(x.n)+' pots'});
-  const ft=document.getElementById('finTot');if(ft)ft.textContent=fmtKg(C.finG);
-  const max=C.list[0]?.g||1;
-  document.getElementById('buy').innerHTML=C.list.length?`<table class="stack"><thead><tr><th>Ingrédient</th><th class="num">kg</th><th class="barcol">Part</th><th class="num">Prix €/kg HT</th><th class="num">Coût HT</th><th>Recettes</th></tr></thead><tbody>
-    ${C.list.map(b=>{const pr=price(b.n);return `<tr><td><b>${esc(b.n)}</b></td><td class="num">${nf(kg(b.g),1)}</td><td class="barcol"><div class="bar" style="width:${b.g/max*100}%;background:${b.p?'var(--red)':'var(--mut)'}"></div></td><td class="pcell"><input type="number" min="0" step="0.01" inputmode="decimal" data-price="${esc(b.k)}" value="${pr==null?'':pr}" placeholder="?" aria-label="Prix ${esc(b.n)}"></td><td class="num">${pr==null?'–':esc(eur(pr*kg(b.g)))}</td><td class="note">${esc(b.from.join(', '))}</td></tr>`}).join('')}
-    </tbody><tfoot><tr><td>Total</td><td class="num">${nf(kg(C.rawG),1)}</td><td class="barcol"></td><td></td><td class="num">${esc(eur(C.ingCost))}</td><td></td></tr></tfoot></table>${C.missing.length?`<p class="note">Prix manquant : ${esc(C.missing.join(', '))}.</p>`:''}`:`<p class="note">Aucun pot prévu : remplissez le plan de production.</p>`;
-  document.getElementById('buyPack').innerHTML=C.packList.length?`<table class="stack"><thead><tr><th>Article</th><th class="num">Quantité</th><th class="num">Prix unitaire HT</th><th class="num">Coût HT</th><th>Détail</th></tr></thead><tbody>
-    ${C.packList.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td class="num">${nf(x.q)}</td><td class="num">${esc(nf(x.pu,x.pu<1?4:2))} €</td><td class="num">${esc(eur(x.c))}</td><td class="note">${esc(x.note)}</td></tr>`).join('')}
-    </tbody><tfoot><tr><td>Total emballages</td><td></td><td></td><td class="num">${esc(eur(C.packCost))}</td><td></td></tr><tr><td>Total achats</td><td></td><td></td><td class="num">${esc(eur(C.packCost+C.ingCost))}</td><td></td></tr></tfoot></table>`:'';
-  document.getElementById('detail').innerHTML=C.per.map(p=>`<div class="card"><h3><span class="dot" style="background:${col(p.r.color)}"></span>${esc(p.r.name)}</h3>
-    <p class="note" style="margin:4px 0 8px">${nf(p.rp)} pots, ${esc(fmtKg(p.fg))} de produit fini, ${nf(p.r.yieldPots>0&&lotG(p.r)?p.fg/lotG(p.r):0,1)} lots de ${nf(p.r.yieldPots)} pots</p>
-    <table><tbody>${p.rows.map(i=>`<tr><td>${esc(i.n)}</td><td class="num">${esc(fmtKg(i.g))}</td><td class="num">${i.c==null?'–':esc(eur(i.c))}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td>Total</td><td class="num">${esc(fmtKg(p.rawG))}</td><td class="num">${esc(eur(p.cost))}</td></tr></tfoot></table></div>`).join('');
+  document.getElementById('hero').innerHTML=`<div class="hero"><div class="k">Piments frais à commander</div>
+    <div class="big tn">${esc(fmtKg(C.chiliG).replace(/ (kg|t)$/,''))}<small>${/t$/.test(fmtKg(C.chiliG))?'t':'kg'}</small></div>
+    <div class="sbar">${C.per.filter(p=>p.fg>0).map(p=>`<span style="width:${p.fg/tot*100}%;background:${col(p.r.color)}"></span>`).join('')}</div>
+    <div class="lg">${C.per.map(p=>`<span><i style="background:${col(p.r.color)}"></i>${esc(p.r.name)} ${nf(p.fg/tot*100,0)} %</span>`).join('')}</div></div>
+    <div class="tiles"><div class="tile"><b>${nf(C.pots)}</b><span>pots au total</span></div><div class="tile"><b>${esc(fmtKg(C.finG))}</b><span>de produit fini</span></div>
+    <div class="tile"><b>${esc(eur(C.rev.total))}</b><span>coût de revient HT, ${esc(eur(C.pots?C.rev.total/C.pots:0))} / pot</span></div><div class="tile"><b>${nf(C.palJ)} pal. · ${nf(C.cartons)} ct.</b><span>palette${C.palJ>1?'s':''} de bocaux, cartons</span></div></div>`;
+  C.per.forEach(p=>{const el=document.querySelector(`[data-fin="${CSS.escape(p.r.id)}"]`);if(el)el.innerHTML=`${esc(fmtKg(p.fg))}<small class="note" style="display:block">${nf(p.rp)} pots</small>`});
+  const ft=document.getElementById('ftots');if(ft)ft.textContent=C.pack.filter(x=>x.n).map(x=>nf(x.n)+' × '+x.f.name.replace(/^Pot /,'').replace(/ \(.*\)/,'')).join(' · ');
+  const fT=document.getElementById('finTot');if(fT)fT.textContent=nf(C.pots)+' pots · '+fmtKg(C.finG);
+  document.getElementById('buySum').innerHTML=C.pots?`<div class="tiles" style="margin-top:0"><div class="tile"><b>${esc(eur(C.ingCost))}</b><span>ingrédients</span></div><div class="tile"><b>${esc(eur(C.packCost))}</b><span>emballages</span></div></div>
+    <div class="tot" style="margin-top:10px"><div>Total achats <span>HT</span></div><div class="tn">${esc(eur(C.packCost+C.ingCost))}</div></div>`:'';
+  document.getElementById('buy').innerHTML=C.list.length?`<div class="list">${C.list.map(b=>{const pr=price(b.n);return `<div class="li${b.p?' chili':''}"><div class="m"><b>${esc(b.n)}</b><small>${esc(b.from.join(', '))}</small></div><div class="q"><b>${nf(kg(b.g),1)} kg</b><small>${pr==null?'prix ?':esc(eur(pr*kg(b.g)))}</small></div><label class="price"><input type="number" min="0" step="0.01" inputmode="decimal" data-price="${esc(b.k)}" value="${pr==null?'':pr}" placeholder="?" aria-label="Prix ${esc(b.n)} en euros par kilo"><span>€/kg</span></label></div>`}).join('')}
+    <div class="li sum"><div class="m"><b>Total ingrédients</b><small>${nf(kg(C.rawG),1)} kg</small></div><div class="q"><b>${esc(eur(C.ingCost))}</b></div></div></div>${C.missing.length?`<p class="note" style="margin:8px 4px">Prix manquant : ${esc(C.missing.join(', '))}.</p>`:''}`:`<div class="card note">Aucun pot prévu : remplis le plan de production.</div>`;
+  document.getElementById('buyPack').innerHTML=C.packList.length?`<div class="list">${C.packList.map(x=>`<div class="li"><div class="m"><b>${esc(x.n.charAt(0).toUpperCase()+x.n.slice(1))}</b><small>${nf(x.q)} × ${esc(nf(x.pu,x.pu<1?3:2))} €${x.note?' · '+esc(x.note):''}</small></div><div class="q"><b>${esc(eur(x.c))}</b></div></div>`).join('')}
+    <div class="li sum"><div class="m"><b>Total emballages</b></div><div class="q"><b>${esc(eur(C.packCost))}</b></div></div></div>`:'';
+  document.getElementById('detail').innerHTML=C.per.map(p=>`<details class="li-d"><summary class="li"><span class="dot" style="--c:${col(p.r.color)}"></span><div class="m"><b>${esc(p.r.name)}</b><small>${nf(p.r.yieldPots>0&&lotG(p.r)?p.fg/lotG(p.r):0,1)} lots · ${esc(fmtKg(p.rawG))} au total</small></div><div class="q"><b>${esc(eur(p.cost))}</b></div>${CHEV}</summary>
+    <div class="sub-list">${p.rows.map(i=>`<div class="r"><span>${esc(i.n)}</span><span><b>${esc(fmtKg(i.g))}</b></span></div>`).join('')}</div></details>`).join('<div style="border-top:1px solid var(--line)"></div>');
   const R=C.rev,sale=((S.cost||{}).sale)||{},hasSale=S.formats.some(f=>+sale[f.id]>0);
-  document.getElementById('revient').innerHTML=C.pots?`<table class="stack"><thead><tr><th>Recette</th><th class="num">Pots</th><th class="num">Ingrédients</th><th class="num">Emballages</th><th class="num">Sous-traitance</th><th class="num">Coût de revient</th><th class="num">Par pot</th>${hasSale?'<th class="num">Marge par pot</th>':''}</tr></thead><tbody>
-    ${R.rows.map(x=>`<tr><td><span class="dot" style="background:${col(x.r.color)}"></span><b>${esc(x.r.name)}</b></td><td class="num">${nf(x.pots)}</td><td class="num">${esc(eur(x.ing))}</td><td class="num">${esc(eur(x.pack))}</td><td class="num">${esc(eur(x.sub))}</td><td class="num"><b>${esc(eur(x.tot))}</b></td><td class="num"><b>${esc(eur(x.pots?x.tot/x.pots:0))}</b></td>${hasSale?`<td class="num">${x.pots&&x.sale?esc(eur((x.sale-x.tot)/x.pots))+' ('+nf((x.sale-x.tot)/x.sale*100,0)+' %)':'–'}</td>`:''}</tr>`).join('')}
-    </tbody><tfoot><tr><td>Total</td><td class="num">${nf(C.pots)}</td><td class="num">${esc(eur(C.ingCost))}</td><td class="num">${esc(eur(C.packCost))}</td><td class="num">${esc(eur(R.sub))}</td><td class="num">${esc(eur(R.total))}</td><td class="num">${esc(eur(R.total/C.pots))}</td>${hasSale?`<td class="num">${R.sale?esc(eur((R.sale-R.total)/C.pots))+' ('+nf((R.sale-R.total)/R.sale*100,0)+' %)':'–'}</td>`:''}</tr></tfoot></table>`:'<p class="note">Aucun pot prévu.</p>';
+  const CC=['#c1121f','#ffb703','#7a6a63'];
+  const block=(name,color,x,pots,isTot)=>{const t=x.tot||1;const parts=[['Ingrédients',x.ing],['Emballages',x.pack],['Sous-traitance',x.sub]];const m=x.sale&&pots?(x.sale-x.tot):null;
+    return `<div class="card${isTot?'':' rc'}" style="--c:${color}"><div class="rh" style="margin:0"><div><b>${esc(name)}</b><small>${nf(pots)} pots · ${esc(eur(x.tot))}</small></div><div class="pp" style="margin-left:auto"><b>${esc(eur(pots?x.tot/pots:0))}</b><small>par pot</small></div></div>
+    <div class="cb">${parts.map((q,i)=>`<span style="width:${q[1]/t*100}%;background:${CC[i]}"></span>`).join('')}</div>
+    <div class="leg">${parts.map((q,i)=>`<div><span><i style="background:${CC[i]}"></i>${q[0]}</span><b>${esc(eur(q[1]))}</b></div>`).join('')}</div>
+    ${hasSale&&m!=null?`<span class="mg${m<0?' neg':''}">Marge ${esc(eur(m/pots))} / pot · ${nf(m/x.sale*100,0)} %</span>`:''}</div>`};
+  document.getElementById('revList').innerHTML=C.pots?block('Total production','#2a1c18',{ing:C.ingCost,pack:C.packCost,sub:R.sub,tot:R.total,sale:R.sale},C.pots,true)+R.rows.filter(x=>x.pots).map(x=>block(x.r.name,col(x.r.color),x,x.pots)).join(''):'<div class="card note">Aucun pot prévu.</div>';
   window.__last=C;
 }
 
 
 /* ---------- Synchronisation Supabase ---------- */
 const CFG=window.MH_SUPABASE||{};let sb=null,user=null,pushT=null,lastRemote=0;
-function syncMsg(m){const el=document.getElementById('syncState');if(el)el.textContent=m}
-function renderSync(){const box=document.getElementById('syncBox');if(!box)return;
-  if(!sb){box.innerHTML='<p class="note">Synchronisation pas encore configurée.</p>';return}
-  box.innerHTML=user?`<p>Connectée : <b>${esc(user.email)}</b></p><p class="note" id="syncState"></p><div class="row"><button id="syncNow">Synchroniser maintenant</button><button class="ghost" id="logoutBtn">Se déconnecter</button></div>`
-  :`<form id="loginForm" class="f2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end"><label>E-mail<input type="email" id="lgEmail" autocomplete="username" required></label><label>Mot de passe<input type="password" id="lgPass" autocomplete="current-password" required minlength="6"></label><button class="pri" type="submit">Se connecter</button></form><p class="note" id="syncState">Accès réservé à l’équipe Maison Habanero.</p>`}
+function syncMsg(m){const el=document.getElementById('syncState');if(el)el.textContent=m;if(user)setPill(/^Synchronisé/.test(m),/^Synchronisé/.test(m)?m.replace('Synchronisé à','Synchro'):'Pas synchronisé')}
+function setPill(ok,txt){const p=document.getElementById('syncPill');if(!p)return;p.classList.toggle('ok',ok);p.querySelector('span').textContent=txt}
+function renderSync(){const box=document.getElementById('syncBox');if(!box)return;setPill(!!user,user?'Synchronisé':'Non connecté');
+  if(!sb){box.innerHTML='<p class="note" style="margin:0">Synchronisation pas encore configurée.</p>';setPill(false,'Hors ligne');return}
+  box.innerHTML=user?`<div class="rh" style="margin-bottom:6px"><div><small>Connectée</small><b style="font-size:16px;letter-spacing:0">${esc(user.email)}</b></div></div><p class="note" id="syncState" style="margin:0 0 12px"></p><div class="row"><button id="syncNow">Synchroniser</button><button class="ghost" id="logoutBtn">Se déconnecter</button></div>`
+  :`<form id="loginForm" class="stackc"><label class="fld">E-mail<input type="email" id="lgEmail" autocomplete="username" required></label><label class="fld">Mot de passe<input type="password" id="lgPass" autocomplete="current-password" required minlength="6"></label><button class="pri wide" type="submit">Se connecter</button></form><p class="note" id="syncState" style="margin:10px 0 0">Accès réservé à l’équipe Maison Habanero.</p>`}
 async function pull(){if(!sb||!user)return;const{data,error}=await sb.from('team_state').select('data,updated_at').eq('id','maison-habanero').maybeSingle();
   if(error){syncMsg('Synchronisation impossible pour le moment');return}
   if(!data&&!(S.recipes||[]).length){syncMsg('Connectée. Importe le fichier de données dans Réglages pour commencer.');return}
@@ -146,7 +153,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 
 let saveT;
 function persist(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));flash(user?'Enregistré':'Enregistré sur cet appareil')}catch(e){flash('Impossible d’enregistrer sur cet appareil')}schedulePush()}
-function flash(m){const el=document.getElementById('status');el.textContent=m;clearTimeout(flash.t);flash.t=setTimeout(()=>el.textContent='',2500)}
+function flash(m){const el=document.getElementById('status');el.textContent=m;el.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>el.classList.remove('on'),2200)}
 function changed(full){clearTimeout(saveT);saveT=setTimeout(persist,400);
   if(full){const open=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.ri);const y=scrollY;renderAll();open.forEach(i=>{const d=document.querySelector(`details[data-ri="${i}"]`);if(d)d.open=true});scrollTo(0,y)}
   else renderResults();}
@@ -160,7 +167,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='loss'){S.loss=Math.max(0,v);changed()}
   else if(d.fmt!==undefined){S.formats[+d.fmt][d.k]=v;changed()}
   else if(d.r!==undefined){const r=S.recipes[+d.r];if(d.i!==undefined)r.ings[+d.i][d.k]=v;else r[d.k]=v;
-    if(d.k==='name'||d.k==='color'||d.k==='desc'){const s=t.closest('details').querySelector('summary');s.innerHTML=`<span class="dot" style="background:${col(r.color)}"></span>${esc(r.name)}<span class="note" style="font-weight:400">${esc(r.desc)}</span>`}
+    if(d.k==='name'||d.k==='color'||d.k==='desc'){const s=t.closest('details').querySelector('summary');s.innerHTML=recipeHead(r)}
     changed()}
 });
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.fmt!==undefined&&d.k==='name')changed(true);else if(d.price)changed();else if(e.target.id==='importFile')importFile(e.target)});

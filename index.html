@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Maison Habanero Production</title>
-<meta name="theme-color" content="#b5121b">
+<meta name="theme-color" content="#a3101a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MH Production">
@@ -13,134 +13,211 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE: fiche de fabrication d'atelier, nette et chiffrée
-   IDEA: un bon de production qu'on remplit, le résultat à côté
-   PICTURE: le total de piments en grand + barre empilée par recette
-   COLOUR and TYPE: rouge piment, jaune habanero, vert citron vert ; Archivo
-   LAYOUT: bandeau résultat, plan, liste d'achat, emballages, détail, recettes */
-:root{color-scheme:light dark;--bg:light-dark(#fffaf3,#17100e);--ink:light-dark(#1d1412,#f6ece4);--mut:light-dark(#6d5d57,#b9a79e);
---card:light-dark(#ffffff,#221815);--line:light-dark(#eadbd0,#3a2b26);--red:#b5121b;--red2:light-dark(#8f0d14,#e0353d);--yel:#ffb703;--grn:#4f8a10}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
-h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:6px}h3{font-size:19px}
-.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-.top{background:var(--red);color:#fff}
-.top .lead{color:#ffe1d6;max-width:62ch;margin:8px 0 0}
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end;margin-top:26px}
-.big{font-size:clamp(56px,10vw,112px);font-weight:800;line-height:.95;color:var(--yel);white-space:nowrap}
-.big small{font-size:.38em;color:#fff;margin-left:8px}
-.stack-bar{display:flex;height:22px;border-radius:4px;overflow:hidden;background:#ffffff26;margin-top:16px}
-.stack-bar span{display:block;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:#ffe1d6}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid #ffffff55}
-.kpis div{padding:12px 0;border-bottom:1px solid #ffffff33}
-.kpis b{display:block;font-size:30px;line-height:1.1;white-space:nowrap}.kpis span{font-size:14px;color:#ffe1d6}
-.sec{border-bottom:1px solid var(--line)}
-.sub{color:var(--mut);margin:0 0 18px;max-width:70ch}
-table{border-collapse:collapse;width:100%;background:var(--card)}
-th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-th{font-size:13px;font-weight:600;color:var(--mut)}
-.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-tfoot td{font-weight:800;border-bottom:0}
-input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
-input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
-input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--red)}
-input[type=color]{padding:3px;width:52px}
-:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.pri{background:var(--red);border-color:var(--red);color:#fff}
-button.ghost{border-color:transparent;background:transparent;color:var(--red2)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.ctl{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;margin:18px 0}
-.ctl label{font-size:14px;color:var(--mut);display:grid;gap:4px}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
-.bar{height:10px;border-radius:3px;background:var(--red)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:hidden}
-.card table{background:transparent}
-details.card>summary{cursor:pointer;font-weight:800;font-size:18px;list-style:none;display:flex;gap:10px;align-items:center;min-height:44px}
-details.card>summary::after{content:"Modifier";margin-left:auto;font-size:14px;font-weight:600;color:var(--red2)}
-details[open].card>summary::after{content:"Fermer"}
-.f2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr) minmax(0,1.5fr) auto;gap:10px;margin:12px 0}
-.f2 label{font-size:13px;color:var(--mut);display:grid;gap:3px}
-.ing td{padding:4px 4px}.ing input{min-height:40px}
-/*save*/.save{position:sticky;bottom:0;z-index:5;background:var(--ink);color:var(--bg);padding:12px max(5vw,16px);display:none}
-.save.on{display:block}.save .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.note{font-size:14px;color:var(--mut)}
-.toast{font-size:14px;color:var(--grn);font-weight:600}
-.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
-pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
-@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.f2{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:no-preference){.bar,.stack-bar span{transition:width .3s}}
+:root{color-scheme:light;
+--bg:#f6efe7;--card:#fff;--ink:#1f1512;--mut:#7a6a63;--line:#efe4da;--soft:#faf5ef;
+--red:#c1121f;--red-d:#8e0c16;--yel:#ffb703;--grn:#4f8a10;
+--r:18px;--sh:0 1px 2px #3a1a1008,0 6px 20px #3a1a100d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+.num,.tn{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
 
-.top{padding-top:max(env(safe-area-inset-top),20px)}.hl{color:#ffe1d6;font-size:15px}
-.appbar{display:flex;justify-content:space-between;align-items:center;gap:12px}.appbar h1{font-size:clamp(26px,5vw,40px)}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-size:13px;font-weight:600;color:var(--mut);text-decoration:none}
-.tabs a svg{width:22px;height:22px}.tabs a[aria-current=page]{color:var(--red2)}
-main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
-#status{font-size:14px;color:#ffe1d6;min-height:1.2em}
-.ctl label input{width:170px}
-@media(min-width:900px){.tabs{position:sticky;top:0;bottom:auto;grid-template-columns:repeat(5,auto);justify-content:center;gap:8px;border-top:0;border-bottom:1px solid var(--line)}.tabs a{flex-direction:row;padding:0 16px}main{padding-bottom:0}}
-@media(max-width:600px){.barcol{display:none!important}.kpis b{font-size:22px}.kpis span{font-size:13px}.big{font-size:64px}.hero{margin-top:14px;gap:14px}.top{padding-bottom:18px}.appbar h1{font-size:24px}.legend{font-size:13px}}
-body:not(.on-plan) #hero{display:none}
-.pcell{width:120px}.gcell{width:100px}@media(max-width:600px){.stack td.pcell{width:auto}.stack td.pcell input{width:140px}}
+/* barre du haut */
+.appbar{position:sticky;top:0;z-index:20;background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 18px 10px;display:flex;align-items:center;gap:10px}
+.appbar img{width:32px;height:32px;border-radius:9px;box-shadow:0 0 0 1px #ffffff40}
+.appbar .brand{font-weight:800;font-size:17px;letter-spacing:.01em;line-height:1.1}
+.appbar .brand small{display:block;font-weight:500;font-size:12px;color:#ffd9cf;letter-spacing:.04em;text-transform:uppercase}
+.pill{margin-left:auto;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:#ffffff26;color:#fff;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.pill i{width:7px;height:7px;border-radius:50%;background:#ffd9cf}.pill.ok i{background:#9be15d}
+
+main{max-width:760px;margin:0 auto;padding:18px 16px calc(96px + env(safe-area-inset-bottom))}
+.view>h1{font-size:30px;margin:6px 2px 4px}
+.lead{color:var(--mut);margin:0 2px 18px;font-size:15px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 4px 10px}
+.sh h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.sh .a{font-size:14px;font-weight:600;color:var(--red)}
+
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px}
+.stackc>*+*{margin-top:12px}
+
+/* résumé */
+.hero{background:linear-gradient(150deg,#d4161f 0%,#a3101a 55%,#7b0a12 100%);color:#fff;border-radius:22px;padding:20px 20px 18px;box-shadow:0 10px 30px #8e0c1633;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(#ffb70333,transparent 70%)}
+.hero .k{font-size:13px;font-weight:600;color:#ffd9cf;text-transform:uppercase;letter-spacing:.07em}
+.hero .big{font-size:58px;font-weight:900;line-height:1;color:var(--yel);margin:4px 0 14px;letter-spacing:-.02em}
+.hero .big small{font-size:22px;color:#fff;font-weight:700;margin-left:4px}
+.sbar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#ffffff26;gap:2px}
+.sbar span{height:100%;border-radius:2px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:13px;color:#ffe6df}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;box-shadow:0 0 0 1.5px #ffffff80}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:13px 14px}
+.tile b{display:block;font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--mut);line-height:1.3;display:block;margin-top:2px}
+
+/* champs */
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%;transition:border-color .15s,background .15s}
+input:focus,select:focus{outline:0;border-color:var(--red);background:#fff}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=color]{padding:4px;width:100%;height:46px}
+.fld{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--mut)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fgrid .full{grid-column:1/-1}
+button{font:inherit;font-size:15px;font-weight:700;min-height:46px;padding:10px 16px;border-radius:12px;border:0;background:#f1e7de;color:var(--ink);cursor:pointer}
+button:active{transform:scale(.98)}
+button.pri{background:var(--red);color:#fff}
+button.ghost{background:transparent;color:var(--red);padding-inline:8px}
+button.wide{width:100%}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}
+.chips button{flex:0 0 auto;min-height:38px;padding:8px 14px;border-radius:99px;font-size:14px;background:#fff;box-shadow:var(--sh)}
+.chips button.ghost{background:transparent;box-shadow:none}
+
+/* cartes recette */
+.rc{position:relative;padding-left:20px}
+.rc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:var(--r) 0 0 var(--r);background:var(--c)}
+.rh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rh b{font-size:18px;font-weight:800;letter-spacing:.02em}
+.rh small{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.rh .fin{margin-left:auto;text-align:right;font-weight:800;font-size:15px;white-space:nowrap}
+.rh .fin small{font-weight:500}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);flex:0 0 auto}
+.tot{display:flex;justify-content:space-between;gap:10px;padding:14px 18px;border-radius:var(--r);background:#2a1c18;color:#fff;font-weight:700}
+.tot span{color:#d8c7bf;font-weight:500;font-size:14px}
+
+/* listes */
+.list{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;padding:13px 16px}
+.li+.li{border-top:1px solid var(--line)}
+.li .m{flex:1}
+.li .m b{display:block;font-weight:700;font-size:15.5px}
+.li .m small{display:block;color:var(--mut);font-size:13px;line-height:1.3;margin-top:1px}
+.li .q{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.li .q b{display:block;font-size:16px;font-weight:800}
+.li .q small{display:block;color:var(--mut);font-size:13px}
+.li.chili .m b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:2px}
+.price{display:flex;align-items:center;gap:4px;width:96px;flex:0 0 auto}
+.price input{min-height:38px;padding:6px 8px;font-size:15px;border-radius:10px}
+.price span{font-size:11px;color:var(--mut);line-height:1.1}
+.li.sum{background:var(--soft)}
+.li.sum b{font-size:16px}
+details.li-d summary{list-style:none;cursor:pointer}
+details.li-d summary::-webkit-details-marker{display:none}
+.chev{width:18px;height:18px;color:var(--mut);transition:transform .2s;flex:0 0 auto}
+details[open]>summary .chev{transform:rotate(90deg)}
+.sub-list{padding:0 16px 12px}
+.sub-list .r{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14.5px;border-top:1px dashed var(--line)}
+.sub-list .r span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub-list .r.t{font-weight:800}
+
+/* coût */
+.cb{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px;margin:12px 0 10px;background:var(--line)}
+.cb span{height:100%}
+.leg{display:grid;gap:6px;font-size:14px}
+.leg div{display:flex;justify-content:space-between;gap:10px}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+.leg b{font-variant-numeric:tabular-nums}
+.pp{text-align:right}
+.pp b{display:block;font-size:26px;font-weight:900;line-height:1;color:var(--red)}
+.pp small{font-size:12px;color:var(--mut)}
+.mg{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#eaf4dd;color:#3c6a0b}
+.mg.neg{background:#fde2e1;color:var(--red-d)}
+
+/* éditeur recette */
+details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:40px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary .t{flex:1}
+details.card>summary .t b{display:block;font-size:17px;font-weight:800}
+details.card>summary .t small{display:block;color:var(--mut);font-size:13px}
+details.card[open]>summary{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.ings{display:grid;gap:8px;margin:14px 0 4px}
+.ingr{display:grid;grid-template-columns:minmax(0,1fr) 92px auto 40px;gap:6px;align-items:center}
+.ingr input{min-height:42px}
+.ingh{display:grid;grid-template-columns:minmax(0,1fr) 92px auto 40px;gap:6px;font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.tg{display:flex;align-items:center;justify-content:center;gap:4px;min-height:42px;padding:0 9px;border-radius:10px;background:var(--soft);border:1.5px solid var(--line);font-size:12px;font-weight:700;color:var(--mut);cursor:pointer;user-select:none}
+.tg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.tg:has(input:checked){background:#fde2e1;border-color:#f4b5b2;color:var(--red-d)}
+.tg:has(input:focus-visible){outline:3px solid var(--yel)}
+.x{min-height:40px;width:40px;padding:0;border-radius:10px;background:transparent;color:var(--mut);font-size:22px;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:13.5px;color:var(--mut)}
+
+/* onglets */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fffffff0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;font-size:11.5px;font-weight:700;color:#9a8a83;text-decoration:none;border-radius:14px}
+.tabs a svg{width:24px;height:24px}
+.tabs a[aria-current=page]{color:var(--red)}
+.tabs a[aria-current=page] svg{background:#fde2e1;border-radius:99px;padding:3px 14px;width:52px;height:30px;box-sizing:border-box}
+.tabs a:not([aria-current=page]) svg{padding:3px 0;height:30px;width:30px}
+
+#status{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:40;background:#2a1c18;color:#fff;font-size:14px;font-weight:600;padding:9px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}
+#status.on{opacity:1;transform:translate(-50%,0)}
+
+@media(min-width:900px){
+ .tabs{position:sticky;top:52px;bottom:auto;display:flex;justify-content:center;gap:6px;border-top:0;border-bottom:1px solid var(--line);padding:6px}
+ .tabs a{flex-direction:row;padding:0 16px;min-height:42px;font-size:14px;gap:8px}
+ .tabs a svg,.tabs a[aria-current=page] svg,.tabs a:not([aria-current=page]) svg{width:22px;height:22px;padding:0;background:none}
+ .tabs a[aria-current=page]{background:#fde2e1}
+ main{padding-bottom:48px}
+ #status{bottom:24px}
+ .appbar{padding-inline:max(18px,calc(50vw - 380px))}
+}
+@media(max-width:380px){.hero .big{font-size:48px}.tile b{font-size:19px}.ingr,.ingh{grid-template-columns:minmax(0,1fr) 78px auto 34px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="band top"><div class="wrap">
-  <div class="appbar"><h1>Maison Habanero Production</h1></div>
-  <div id="status" role="status"></div>
-  <div class="hero" id="hero"></div>
-</div></div>
-<nav class="tabs" aria-label="Sections"><a href="#plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Plan</span></a><a href="#achats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1.5 12h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span>Achats</span></a><a href="#revient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5M7.5 11h6M7.5 13.5h6"/></svg><span>Coût</span></a><a href="#recettes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h10l3 3v15H6z"/><path d="M9 10h7M9 14h7"/></svg><span>Recettes</span></a><a href="#reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Réglages</span></a></nav>
+<header class="appbar"><img src="icon-192.png" alt=""><div class="brand">Maison Habanero<small>Production</small></div><div class="pill" id="syncPill"><i></i><span>Hors ligne</span></div></header>
+<nav class="tabs" aria-label="Sections"><a href="#plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Plan</span></a><a href="#achats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.3 11.2a2 2 0 0 1-2 1.8H8.3a2 2 0 0 1-2-1.8z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg><span>Achats</span></a><a href="#revient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.2a3.6 3.6 0 1 0 0 5.6M7.5 11h6M7.5 13.5h6"/></svg><span>Coût</span></a><a href="#recettes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4-2-7-5.5-7-10a7 7 0 0 1 7-7c1 0 1.5-1 1.5-2M12 21c4-2 7-5.5 7-10a7 7 0 0 0-5-6.7"/></svg><span>Recettes</span></a><a href="#reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Réglages</span></a></nav>
 <main>
-<section class="band sec" data-view="plan"><div class="wrap">
-  <h2>Plan de production</h2>
-  <p class="sub">Nombre de pots à produire par recette et par format. Tout se recalcule tout de suite.</p>
-  <div class="row" style="margin-bottom:14px">
-    <button data-preset="25000">Via Luna, 25 000 pots 156 ml</button>
-    <button data-preset="50000">Via Luna, 50 000 pots 156 ml</button>
-    <button class="ghost" data-preset="0">Tout remettre à zéro</button>
-  </div>
-  <div id="planTable"></div>
-  <div class="ctl"><label>Marge de pertes (%)<input type="number" min="0" step="0.5" inputmode="decimal" id="loss"></label></div>
-  <h2 style="margin-top:28px">Détail par recette</h2><p class="sub">Quantités à peser pour chaque recette.</p>
-  <div class="grid" id="detail"></div>
-</div></section>
-<section class="band sec" data-view="achats" hidden><div class="wrap">
-  <div class="row" style="justify-content:space-between"><h2>Liste d'achat</h2><button id="copyBtn">Copier pour Excel</button></div>
-  <p class="sub">Ingrédients additionnés sur toutes les recettes, pertes comprises (piments en rouge). Touchez un prix pour le changer.</p>
-  <div id="buy"></div><h3 style="margin:28px 0 10px">Emballages et étiquettes</h3><div id="buyPack"></div>
-</div></section>
-<section class="band sec" data-view="revient" hidden><div class="wrap">
-  <h2>Coût de revient</h2>
-  <p class="sub">Ingrédients, emballages et sous-traitance, par recette et par pot. La sous-traitance est répartie selon les kilos de piment de chaque recette.</p>
-  <div class="ctl" id="costCtl"></div><div id="revient"></div>
-  <p class="note">Sous-traitance : production de juin 2026 au Groupe Foes, 400 kg de piment pour 3 128,98 € HT, soit environ 7,82 € par kg de piment.</p>
-</div></section>
-<section class="band sec" data-view="recettes" hidden><div class="wrap">
-  <h2>Mes recettes</h2>
-  <p class="sub">Chaque recette est un lot réel : les grammes de chaque ingrédient et le nombre de pots obtenus. Cochez « piment » pour les piments frais.</p>
-  <div class="grid" id="recipes"></div>
-  <div class="row" style="margin-top:16px"><button id="addRecipe">Ajouter une recette</button></div>
-</div></section>
-<section class="band" data-view="reglages" hidden><div class="wrap">
-  <h2>Formats et emballages</h2><p class="sub">Poids net, conditionnement et prix HT des emballages, par pièce.</p>
-  <div class="scroll"><div id="formats" style="min-width:1200px"></div></div>
-  <h2 style="margin-top:32px">Synchronisation</h2><p class="sub">Chaque membre de l’équipe se connecte avec son compte : tout le monde voit et modifie les mêmes données, mises à jour automatiquement.</p><div class="card" id="syncBox"></div>
-  <h2 style="margin-top:32px">Mes données</h2>
-  <p class="sub">Tes données sont enregistrées automatiquement sur cet appareil. Exporte-les pour les garder en sécurité ou les passer sur un autre appareil.</p>
-  <div class="row"><button id="exportBtn">Exporter mes données</button><label class="row" style="gap:8px"><span class="note">Importer :</span><input type="file" id="importFile" accept="application/json,.json" style="width:auto;min-height:auto;border:0"></label><button class="ghost" id="resetBtn">Revenir aux données d’origine</button></div>
-</div></section>
+<section class="view" data-view="plan">
+  <div id="hero"></div>
+  <div class="sh"><h2>Pots à produire</h2></div>
+  <div class="chips"><button data-preset="25000">Via Luna 25 000</button><button data-preset="50000">Via Luna 50 000</button><button class="ghost" data-preset="0">Tout à zéro</button></div>
+  <div id="planTable" class="stackc" style="margin-top:8px"></div>
+  <div class="card" style="margin-top:12px"><label class="fld" style="grid-template-columns:1fr 110px;align-items:center;color:var(--ink);font-size:15px">Marge de pertes (%)<input type="number" min="0" step="0.5" inputmode="decimal" id="loss"></label></div>
+  <div class="sh"><h2>À peser par recette</h2></div>
+  <div class="list" id="detail"></div>
+</section>
+<section class="view" data-view="achats" hidden>
+  <h1>Achats</h1><p class="lead">Tout ce qu'il faut commander, pertes comprises. Touche un prix pour le changer.</p>
+  <div id="buySum"></div>
+  <div class="sh"><h2>Ingrédients</h2><button class="ghost" id="copyBtn" style="min-height:0;padding:0;font-size:14px">Copier pour Excel</button></div>
+  <div id="buy"></div>
+  <div class="sh"><h2>Emballages et étiquettes</h2></div>
+  <div id="buyPack"></div>
+</section>
+<section class="view" data-view="revient" hidden>
+  <h1>Coût de revient</h1><p class="lead">Ingrédients, emballages et sous-traitance, par recette et par pot.</p>
+  <div id="revList" class="stackc"></div>
+  <div class="sh"><h2>Paramètres</h2></div>
+  <div class="card"><div class="fgrid" id="costCtl"></div>
+  <p class="note" style="margin:12px 0 0">Sous-traitance : production de juin 2026 au Groupe Foes, 400 kg de piment pour 3 128,98 € HT, soit environ 7,82 € par kg. Elle est répartie selon les kilos de piment de chaque recette.</p></div>
+</section>
+<section class="view" data-view="recettes" hidden>
+  <h1>Mes recettes</h1><p class="lead">Chaque recette est un lot réel : les grammes de chaque ingrédient et le nombre de pots obtenus.</p>
+  <div class="stackc" id="recipes"></div>
+  <button id="addRecipe" class="wide" style="margin-top:14px;background:#fff;box-shadow:var(--sh)">+ Ajouter une recette</button>
+</section>
+<section class="view" data-view="reglages" hidden>
+  <h1>Réglages</h1>
+  <div class="sh"><h2>Compte et synchronisation</h2></div>
+  <div class="card" id="syncBox"></div>
+  <div class="sh"><h2>Formats et emballages</h2></div>
+  <p class="lead" style="margin-top:-4px">Prix HT par pièce.</p>
+  <div id="formats" class="stackc"></div>
+  <div class="sh"><h2>Mes données</h2></div>
+  <div class="card"><p class="note" style="margin:0 0 12px">Les données sont enregistrées automatiquement. Tu peux aussi en garder une copie.</p>
+  <div class="stackc"><button id="exportBtn" class="wide">Exporter mes données</button>
+  <label class="fld">Importer un fichier<input type="file" id="importFile" accept="application/json,.json"></label>
+  <button class="ghost wide" id="resetBtn">Revenir aux données d’origine</button></div></div>
+</section>
 </main>
+<div id="status" role="status"></div>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script src="data.js"></script>
