@@ -57,11 +57,11 @@ function calc(){
     if(n>0){const fn=f.name.toLowerCase(),pj=+f.palJar||0,pl=+f.palLid||0,s=t=>Math.max(0,+ST[f.id+':'+t]||0);
       const netJ=Math.max(0,n-s('jar')),netL=Math.max(0,n-s('lid'));let pJ=0,pL=0,jq=netJ,lq=netL;
       if(pj>0){pJ=Math.ceil(netJ/pj);jq=pJ*pj}if(pl>0&&pj>0){pL=Math.ceil(netL/pl);lq=pL*pl}pal=Math.max(pJ,pL);
-      const byR=per.map(q=>{const m=Math.max(0,+((S.plan[q.r.id]||{})[f.id])||0);return m?q.r.name+' '+nf(m):''}).filter(Boolean).join(', ');
-      const items=[['jar',n,jq,f.pJar,pJ?nf(pJ)+' palette'+(pJ>1?'s':'')+' de '+nf(pj):''],['lid',n,lq,f.pLid,pL?nf(pL)+' palette'+(pL>1?'s':'')+' de '+nf(pl):''],['lab',n,null,f.pLab,byR],['labLid',n,null,f.pLabLid,''],['carton',c,null,f.pCarton,(+f.perCarton||0)+' pots par carton']];
+      const labs=per.map(q=>[q.r,Math.max(0,+((S.plan[q.r.id]||{})[f.id])||0)]).filter(x=>x[1]>0);
+      const items=[['jar',n,jq,f.pJar,pJ?nf(pJ)+' palette'+(pJ>1?'s':'')+' de '+nf(pj):''],['lid',n,lq,f.pLid,pL?nf(pL)+' palette'+(pL>1?'s':'')+' de '+nf(pl):''],...labs.map(([r,m])=>['lab:'+r.id,m,null,f.pLab,'étiquette '+r.name]),['labLid',n,null,f.pLabLid,''],['carton',c,null,f.pCarton,(+f.perCarton||0)+' pots par carton']];
       if(pal&&+f.palShip)items.push(['ship',0,pal,f.palShip,'par palette fournisseur']);
-      items.forEach(([t,use,autoQ,pu,note])=>{const key=f.id+':'+t,st=t==='ship'?0:s(t),auto=autoQ==null?Math.max(0,use-st):autoQ,o=OV[key],q=o===undefined||o===''?auto:Math.max(0,+o),u=+pu||0;
-        const it={key,fi:S.formats.indexOf(f),pk:PK[t],t,n:PACKT[t]+', '+fn,q,auto,man:o!==undefined&&o!=='',stock:st,used:Math.min(st,use),pu:u,c:q*u,note,sup:supplierOf(key)};it.rc=(t==='ship'?q:Math.min(q,Math.max(0,use-it.used))+it.used)*u;packList.push(it);pc+=it.rc;pb+=it.c});
+      items.forEach(([t,use,autoQ,pu,note])=>{const base=t.split(':')[0],rn=base==='lab'?(S.recipes.find(r=>r.id===t.slice(4))||{}).name:'',key=f.id+':'+t,st=t==='ship'?0:s(t),auto=autoQ==null?Math.max(0,use-st):autoQ,o=OV[key],q=o===undefined||o===''?auto:Math.max(0,+o),u=+pu||0;
+        const it={key,fi:S.formats.indexOf(f),pk:PK[base],t,n:(rn?'Étiquettes '+rn:PACKT[t])+', '+fn,q,auto,man:o!==undefined&&o!=='',stock:st,used:Math.min(st,use),pu:u,c:q*u,note,sup:supplierOf(f.id+':'+base)};it.rc=(t==='ship'?q:Math.min(q,Math.max(0,use-it.used))+it.used)*u;packList.push(it);pc+=it.rc;pb+=it.c});
       if(+f.fixed){const key=f.id+':fixed';packList.push({key:null,skey:key,fi:S.formats.indexOf(f),pk:'fixed',t:'fixed',n:PACKT.fixed+', '+fn,q:1,pu:+f.fixed,c:+f.fixed,rc:+f.fixed,note:'compté une fois',sup:supplierOf(key)});pc+=+f.fixed;pb+=+f.fixed}}
     packCost+=pc;packBuy+=pb;cartons+=c;pallets+=p;palJ+=pal;return{f,n,c,p,pc,pal}});
   const CO=S.cost||{},perKg=+CO.perKgChili||0,fixedO=+CO.fixed||0,sale=CO.sale||{};
@@ -392,7 +392,7 @@ document.addEventListener('click',async e=>{
   if(b.id==='lfSave'){if(RO())return;const rid=document.getElementById('lfR').value,date=document.getElementById('lfD').value||today(),bt=Math.max(0,+document.getElementById('lfB').value||0),pots=Math.max(0,Math.round(+document.getElementById('lfP').value||0)),fmt=document.getElementById('lfF').value,ded=document.getElementById('lfS').checked;
     if(!pots){flash('Indique le nombre de pots obtenus');document.getElementById('lfP').focus();return}
     const r=S.recipes.find(x=>x.id===rid);const lot={id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),no:lotNo(rid,date),rid,name:r?r.name:'',date,ddm:addMonths(date,12),batches:bt,pots,fmt,at:Date.now(),by:user?user.email:''};
-    if(ded&&r){r.ings.forEach(i=>{const k=norm(i.n);if(k&&S.stock[k]>0)S.stock[k]=Math.max(0,Math.round((S.stock[k]-(+i.g||0)*bt/1000)*100)/100)});['jar','lid','lab','labLid'].forEach(t=>{const k=fmt+':'+t;if(S.stock[k]>0)S.stock[k]=Math.max(0,S.stock[k]-pots)});const f=S.formats.find(x=>x.id===fmt);const k=fmt+':carton';if(f&&f.perCarton>0&&S.stock[k]>0)S.stock[k]=Math.max(0,S.stock[k]-Math.ceil(pots/f.perCarton))}
+    if(ded&&r){r.ings.forEach(i=>{const k=norm(i.n);if(k&&S.stock[k]>0)S.stock[k]=Math.max(0,Math.round((S.stock[k]-(+i.g||0)*bt/1000)*100)/100)});['jar','lid','lab:'+rid,'labLid'].forEach(t=>{const k=fmt+':'+t;if(S.stock[k]>0)S.stock[k]=Math.max(0,S.stock[k]-pots)});const f=S.formats.find(x=>x.id===fmt);const k=fmt+':carton';if(f&&f.perCarton>0&&S.stock[k]>0)S.stock[k]=Math.max(0,S.stock[k]-Math.ceil(pots/f.perCarton))}
     S.lots.push(lot);W.done=[];saveW();document.getElementById('lotForm').dataset.open='';changed(true);flash('Lot '+lot.no+' enregistré');return}
   if(d.dellot!==undefined){if(d.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer la suppression';return}S.lots=S.lots.filter(l=>l.id!==d.dellot);changed(true);return}
   if(d.useyield!==undefined){S.recipes[+d.useyield].yieldPots=+d.v;changed(true);flash('Rendement mis à jour');return}
