@@ -28,7 +28,7 @@ h1,h2,h3{margin:0;line-height:1.1;font-weight:800;letter-spacing:-.01em}
 
 /* barre du haut */
 .appbar{position:sticky;top:0;z-index:20;background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 18px 10px;display:flex;align-items:center;gap:10px}
-.appbar img{width:32px;height:32px;border-radius:9px;box-shadow:0 0 0 1px #ffffff40}
+.appbar img{height:42px;width:auto;border-radius:3px;box-shadow:0 1px 4px #0004}
 .appbar .brand{font-weight:800;font-size:17px;letter-spacing:.01em;line-height:1.1}
 .appbar .brand small{display:block;font-weight:500;font-size:12px;color:#ffd9cf;letter-spacing:.04em;text-transform:uppercase}
 .pill{margin-left:auto;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:#ffffff26;color:#fff;white-space:nowrap;display:flex;align-items:center;gap:6px}
@@ -171,7 +171,7 @@ details.card[open]>summary{margin-bottom:14px;padding-bottom:12px;border-bottom:
 </style>
 </head>
 <body>
-<header class="appbar"><img src="icon-192.png" alt=""><div class="brand">Maison Habanero<small>Production</small></div><div class="pill" id="syncPill"><i></i><span>Hors ligne</span></div></header>
+<header class="appbar"><img src="logo.png" alt="Maison Habanero"><div class="brand">Maison Habanero<small>Production</small></div><div class="pill" id="syncPill"><i></i><span>Hors ligne</span></div></header>
 <nav class="tabs" aria-label="Sections"><a href="#plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Plan</span></a><a href="#achats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.3 11.2a2 2 0 0 1-2 1.8H8.3a2 2 0 0 1-2-1.8z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg><span>Achats</span></a><a href="#revient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.2a3.6 3.6 0 1 0 0 5.6M7.5 11h6M7.5 13.5h6"/></svg><span>Coût</span></a><a href="#recettes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4-2-7-5.5-7-10a7 7 0 0 1 7-7c1 0 1.5-1 1.5-2M12 21c4-2 7-5.5 7-10a7 7 0 0 0-5-6.7"/></svg><span>Recettes</span></a><a href="#reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Réglages</span></a></nav>
 <main>
 <section class="view" data-view="plan">
