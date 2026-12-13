@@ -10,6 +10,9 @@ function fixState(){
   if(!Array.isArray(S.lots))S.lots=[];
   if(!Array.isArray(S.reminders)||!S.reminders.length)S.reminders=[{id:'rp',t:'Commander les piments',d:7},{id:'rb',t:'Commander bocaux et couvercles',d:21},{id:'re',t:'Commander les étiquettes',d:14},{id:'ri',t:'Commander les autres ingrédients',d:5}];
   if(typeof S.prodDate!=='string')S.prodDate='';
+  if(!Array.isArray(S.shipments))S.shipments=[];
+  if(!S.qcLim||typeof S.qcLim!=='object')S.qcLim={ph:4.2,temp:'',time:''};
+  if(!S.labelCfg||typeof S.labelCfg!=='object')S.labelCfg={w:50,h:20};
 }
 fixState();
 const nf=(x,d=0)=>Number(x||0).toLocaleString('fr-BE',{maximumFractionDigits:d,minimumFractionDigits:d});
@@ -74,7 +77,7 @@ function calc(){
 }
 
 /* ---------- Navigation ---------- */
-const TABS=['plan','atelier','achats','revient','reglages'];
+const TABS=['plan','atelier','stock','achats','revient','reglages'];
 function tab(){const h=location.hash.slice(1);return TABS.includes(h)?h:'plan'}
 const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 const FMTK=[['g','Poids net (g)','0.1'],['perCarton','Pots par carton','1'],['perPallet','Cartons par palette','1'],['pJar','Bocal €','0.001'],['pLid','Couvercle €','0.001'],['pLab','Étiquette pot €','0.001'],['pLabLid','Étiquette couvercle €','0.001'],['pCarton','Carton €','0.001'],['palJar','Bocaux par palette fourn.','1'],['palLid','Couvercles par palette fourn.','1'],['palShip','Livraison palette €','0.01'],['fixed','Port fixe €','0.01']];
@@ -83,7 +86,7 @@ let buyMode='article';
 
 function renderAll(){
   const t=tab();
-  document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+t?'page':'false'));
+  document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+(t==='revient'?'plan':t)?'page':'false'));
   document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==t);
   document.getElementById('planTable').innerHTML=S.recipes.map(r=>`<div class="card rc" style="--c:${col(r.color)}"><div class="rh"><div><b>${esc(r.name)}</b><small>${esc(r.desc)}</small></div><div class="fin" data-fin="${esc(r.id)}"></div></div>
     <div class="fgrid">${S.formats.map(f=>`<label class="fld">${esc(f.name)}<input type="number" min="0" step="1" inputmode="numeric" data-plan="${esc(r.id)}" data-f="${esc(f.id)}" value="${+((S.plan[r.id]||{})[f.id])||0}"></label>`).join('')}</div></div>`).join('')
@@ -97,7 +100,7 @@ function renderAll(){
   document.getElementById('formats').innerHTML=S.formats.map((f,i)=>`<div class="card"><label class="fld" style="margin-bottom:12px">Nom du format<input data-fmt="${i}" data-k="name" value="${esc(f.name)}" style="font-weight:700"></label>
     <div class="fgrid">${FMTK.map(([k,l,s])=>`<label class="fld">${l}<input type="number" min="0" step="${s}" inputmode="decimal" data-fmt="${i}" data-k="${k}" value="${+f[k]||0}"></label>`).join('')}</div></div>`).join('');
   document.querySelectorAll('[data-buymode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.buymode===buyMode));
-  renderAtelier();renderResults();renderSuppliers();applyRO();
+  renderAtelier();renderResults();renderSuppliers();renderStock();renderQcLim();applyRO();
   if(t==='reglages'){renderTeam();renderHistory()}
   wakeCheck();
 }
@@ -167,10 +170,10 @@ function renderAtelier(){
 }
 function renderLots(){
   const el=document.getElementById('lots');if(!el)return;const L=[...S.lots].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
-  el.innerHTML=L.length?`<div class="list">${L.slice(0,60).map(l=>{const r=S.recipes.find(x=>x.id===l.rid),f=S.formats.find(x=>x.id===l.fmt);return `<details class="li-d"><summary class="li"><span class="dot" style="--c:${col(r?.color)}"></span><div class="m"><b class="tn">${esc(l.no)}</b><small>${esc(r?r.name:l.name||'')} · ${frDate(l.date)} · ${nf(l.pots)} pots</small></div><div class="q"><small>DDM</small><b class="tn" style="font-size:14px">${frDate(l.ddm)}</b></div>${CHEV}</summary>
-    <div class="sub-list"><div class="r"><span>Format</span><span>${esc(f?f.name:'')}</span></div><div class="r"><span>Lots pesés</span><span>${nf(l.batches,1)}</span></div><div class="r"><span>Rendement</span><span>${l.batches?nf(l.pots/l.batches,1):'–'} pots par lot</span></div>${l.by?`<div class="r"><span>Par</span><span>${esc(l.by)}</span></div>`:''}
-    <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="ghost" data-dellot="${esc(l.id)}">Supprimer ce lot</button></div></div></details>`}).join('')}</div>`:'<div class="card note">Aucun lot enregistré pour l’instant.</div>';
+  el.innerHTML=L.length?`<div class="list">${L.slice(0,60).map(l=>{const r=S.recipes.find(x=>x.id===l.rid);return `<details class="li-d" data-lotd="${esc(l.id)}"><summary class="li"><span class="dot" style="--c:${col(r?.color)}"></span><div class="m"><b class="tn">${esc(l.no)} ${badge(l)}</b><small>${esc(r?r.name:l.name||'')} · ${frDate(l.date)} · ${nf(l.pots)} pots · reste ${nf(lotRem(l))}</small></div><div class="q"><small>DDM</small><b class="tn" style="font-size:14px">${frDate(l.ddm)}</b></div>${CHEV}</summary>${lotBody(l)}</details>`}).join('')}</div>`:'<div class="card note">Aucun lot enregistré pour l’instant.</div>';
 }
+function renderQcLim(){const el=document.getElementById('qcLim');if(!el)return;const L=S.qcLim;
+  el.innerHTML=`<label class="fld">pH maximum<input type="number" step="0.01" inputmode="decimal" data-qclim="ph" value="${esc(L.ph??'')}"></label><label class="fld">Pasteurisation min. °C<input type="number" step="0.1" inputmode="decimal" data-qclim="temp" value="${esc(L.temp??'')}" placeholder="à définir"></label><label class="fld">Durée min. (min)<input type="number" step="1" inputmode="decimal" data-qclim="time" value="${esc(L.time??'')}" placeholder="à définir"></label><p class="note full" style="margin:0">Le poids net moyen doit atteindre le poids du format. Mets ici les valeurs de ton plan HACCP.</p>`}
 let wakeLock=null;
 async function wakeCheck(){const want=tab()==='atelier'&&document.visibilityState==='visible';const note=document.getElementById('wakeNote');
   if(want&&!wakeLock&&'wakeLock' in navigator){try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch(e){}}
@@ -228,6 +231,75 @@ function renderSuppliers(){
   el.innerHTML=`<datalist id="supNames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="list">${[...keys].map(([k,n])=>`<div class="li"><div class="m"><b style="font-size:14.5px">${esc(n)}</b></div><input list="supNames" data-sup="${esc(k)}" value="${esc(S.suppliers[k]||'')}" placeholder="${esc(defSupplier(k))}" style="width:46%;min-height:40px;padding:6px 10px;font-size:15px" aria-label="Fournisseur ${esc(n)}"></div>`).join('')}</div>`;
 }
 
+/* ---------- Traçabilité, qualité, stock produits finis ---------- */
+const QCF=[['ph','pH','0.01','decimal'],['temp','Pasteurisation °C','0.1','decimal'],['time','Durée (min)','1','decimal'],['w','Poids net moyen (g)','0.1','decimal']];
+const lotRem=l=>Math.max(0,(+l.pots||0)-S.shipments.filter(s=>s.lotId===l.id).reduce((a,s)=>a+(+s.pots||0),0));
+const daysTo=d=>{if(!d)return 1e9;const[y,m,dd]=d.split('-').map(Number);return Math.round((new Date(y,m-1,dd)-new Date(new Date().toDateString()))/864e5)};
+function qcStatus(l){const q=l.qc||{},lim=S.qcLim||{},f=S.formats.find(x=>x.id===l.fmt),bad=[],miss=[];
+  const has=v=>v!==undefined&&v!==null&&v!=='';
+  if(!has(q.ph))miss.push('pH');else if(has(lim.ph)&&+q.ph>+lim.ph)bad.push('pH '+nf(q.ph,2)+' > '+nf(lim.ph,2));
+  if(!has(q.temp))miss.push('température');else if(has(lim.temp)&&+q.temp<+lim.temp)bad.push('température '+nf(q.temp,1)+' °C < '+nf(lim.temp,1));
+  if(!has(q.time))miss.push('durée');else if(has(lim.time)&&+q.time<+lim.time)bad.push('durée '+nf(q.time)+' min < '+nf(lim.time));
+  if(!has(q.w))miss.push('poids');else if(f&&+q.w<+f.g)bad.push('poids '+nf(q.w,1)+' g < '+nf(f.g)+' g');
+  if(!q.seal)miss.push('fermeture');else if(q.seal==='nok')bad.push('fermeture non conforme');
+  return bad.length?{s:'nok',t:'Non conforme',m:bad.join(', ')}:miss.length?{s:'todo',t:'À compléter',m:'Manque : '+miss.join(', ')}:{s:'ok',t:'Conforme',m:'Tous les contrôles sont bons'}}
+const badge=l=>{const q=qcStatus(l);return `<span class="bdg ${q.s}" data-badge="${esc(l.id)}">${q.t}</span>`};
+function lotBody(l){const r=S.recipes.find(x=>x.id===l.rid),f=S.formats.find(x=>x.id===l.fmt),q=l.qc||{},IN=l.inLots||{},sh=S.shipments.filter(s=>s.lotId===l.id),st=qcStatus(l);
+  const ings=(r?r.ings:[]).filter(i=>i.n&&norm(i.n));
+  return `<div class="sub-list lotb">
+  <div class="r"><span>Format</span><span>${esc(f?f.name:'')}</span></div><div class="r"><span>Lots pesés</span><span>${nf(l.batches,1)} · ${l.batches?nf(l.pots/l.batches,1):'–'} pots par lot</span></div>${l.by?`<div class="r"><span>Par</span><span>${esc(l.by)}</span></div>`:''}
+  <h4>Contrôles qualité</h4><p class="note qcm" data-qcm="${esc(l.id)}">${esc(st.m)}</p>
+  <div class="fgrid">${QCF.map(([k,lb,stp,im])=>`<label class="fld">${lb}<input type="number" step="${stp}" inputmode="${im}" data-lqc="${esc(l.id)}|${k}" value="${esc(q[k]??'')}"></label>`).join('')}
+  <label class="fld full">Fermeture des couvercles<select data-lqc="${esc(l.id)}|seal"><option value="">Pas encore vérifiée</option><option value="ok" ${q.seal==='ok'?'selected':''}>Conforme</option><option value="nok" ${q.seal==='nok'?'selected':''}>Non conforme</option></select></label></div>
+  <h4>Lots fournisseurs (traçabilité amont)</h4>
+  ${ings.map(i=>{const k=norm(i.n),v=IN[k]||{};return `<div class="trr"><b>${esc(i.n)}</b><input data-lin="${esc(l.id)}|${esc(k)}|lot" value="${esc(v.lot||'')}" placeholder="N° de lot fournisseur" aria-label="Lot fournisseur ${esc(i.n)}"><input type="date" data-lin="${esc(l.id)}|${esc(k)}|rec" value="${esc(v.rec||'')}" aria-label="Date de réception ${esc(i.n)}"></div>`}).join('')}
+  <h4>Sorties (traçabilité aval)</h4>
+  ${sh.length?sh.map(s=>`<div class="r"><span>${frDate(s.date)} · ${esc(s.client)}</span><span>${nf(s.pots)} pots</span></div>`).join(''):'<p class="note" style="margin:0">Aucune sortie pour ce lot.</p>'}
+  <div class="r t"><span>Reste en stock</span><span>${nf(lotRem(l))} pots</span></div>
+  <div class="row" style="margin-top:10px;justify-content:space-between"><button data-print="${esc(l.id)}" data-ro-ok>Imprimer les étiquettes</button><button class="ghost" data-dellot="${esc(l.id)}">Supprimer</button></div></div>`}
+function refreshBadge(id){const l=S.lots.find(x=>x.id===id);if(!l)return;const q=qcStatus(l);document.querySelectorAll(`[data-badge="${CSS.escape(id)}"]`).forEach(b=>{b.className='bdg '+q.s;b.textContent=q.t});document.querySelectorAll(`[data-qcm="${CSS.escape(id)}"]`).forEach(m=>m.textContent=q.m)}
+
+let traceQ='';
+function renderStock(){
+  const el=document.getElementById('stockView');if(!el)return;
+  const live=S.lots.filter(l=>lotRem(l)>0).sort((a,b)=>(a.ddm||'').localeCompare(b.ddm||''));
+  const warn=live.filter(l=>daysTo(l.ddm)<=90);
+  const byR=S.recipes.map(r=>{const L=live.filter(l=>l.rid===r.id);return{r,L,tot:S.formats.map(f=>[f,L.filter(l=>l.fmt===f.id).reduce((a,l)=>a+lotRem(l),0)]).filter(x=>x[1]>0)}});
+  document.getElementById('stockWarn').innerHTML=warn.length?`<div class="card warn"><b>${warn.length} lot${warn.length>1?'s':''} à écouler en priorité</b>${warn.map(l=>{const d=daysTo(l.ddm);return `<div class="r"><span>${esc(l.no)} · ${nf(lotRem(l))} pots</span><span>${d<0?'DDM dépassée':'DDM dans '+d+' j'}</span></div>`}).join('')}</div>`:'';
+  el.innerHTML=byR.map(x=>`<div class="card rc" style="--c:${col(x.r.color)}"><div class="rh" style="margin-bottom:${x.L.length?8:0}px"><div><b>${esc(x.r.name)}</b><small>${x.L.length} lot${x.L.length>1?'s':''} en stock</small></div><div class="fin">${x.tot.length?x.tot.map(([f,n])=>`${nf(n)}<small class="note" style="display:block">${esc(f.name.replace(/ \(.*\)/,''))}</small>`).join(''):'<small class="note">vide</small>'}</div></div>
+    ${x.L.map(l=>`<div class="r sl"><span class="tn">${esc(l.no)} ${badge(l)}</span><span class="tn">${nf(lotRem(l))} · DDM ${frDate(l.ddm)}</span></div>`).join('')}</div>`).join('');
+  const clients=[...new Set(S.shipments.map(s=>s.client).filter(Boolean))].sort();
+  const sf=document.getElementById('shipForm');
+  sf.innerHTML=live.length?`<datalist id="clientNames">${clients.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><div class="fgrid">
+    <label class="fld full">Client<input id="shC" list="clientNames" placeholder="Ex. Via Luna, Delhaize Uccle…"></label>
+    <label class="fld full">Lot (le plus ancien en premier)<select id="shL">${live.map(l=>`<option value="${esc(l.id)}">${esc(l.no)} · ${esc((S.recipes.find(r=>r.id===l.rid)||{}).name||'')} · reste ${nf(lotRem(l))} · DDM ${frDate(l.ddm)}</option>`).join('')}</select></label>
+    <label class="fld">Date<input type="date" id="shD" value="${today()}"></label><label class="fld">Pots<input type="number" min="1" step="1" inputmode="numeric" id="shP"></label></div>
+    <button class="pri wide" id="shSave" style="margin-top:12px">Enregistrer la sortie</button>`:'<p class="note" style="margin:0">Aucun produit fini en stock. Enregistre d’abord un lot dans Atelier.</p>';
+  const SH=[...S.shipments].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
+  document.getElementById('shipList').innerHTML=SH.length?`<div class="list">${SH.slice(0,80).map(s=>{const l=S.lots.find(x=>x.id===s.lotId);return `<div class="li"><div class="m"><b>${esc(s.client)}</b><small>${frDate(s.date)} · lot ${esc(l?l.no:'?')}</small></div><div class="q"><b>${nf(s.pots)}</b><small>pots</small></div><button class="x" data-delship="${esc(s.id)}" aria-label="Supprimer cette sortie">×</button></div>`}).join('')}</div>`:'<div class="card note">Aucune sortie enregistrée.</div>';
+  document.getElementById('traceQ').value=traceQ;renderTrace();
+}
+function renderTrace(){
+  const el=document.getElementById('traceRes');const q=norm(traceQ);if(!q){el.innerHTML='';return}
+  const hits=S.lots.filter(l=>{const r=S.recipes.find(x=>x.id===l.rid);return norm(l.no).includes(q)||norm(r&&r.name).includes(q)||Object.values(l.inLots||{}).some(v=>norm(v.lot).includes(q))||S.shipments.some(s=>s.lotId===l.id&&norm(s.client).includes(q))});
+  el.innerHTML=hits.length?hits.slice(0,20).map(l=>{const r=S.recipes.find(x=>x.id===l.rid),sh=S.shipments.filter(s=>s.lotId===l.id);
+    return `<div class="card" style="margin-top:10px"><div class="rh" style="margin-bottom:6px"><div><b class="tn">${esc(l.no)}</b><small>${esc(r?r.name:'')} · produit le ${frDate(l.date)} · DDM ${frDate(l.ddm)}</small></div>${badge(l)}</div>
+    <div class="sub-list" style="padding:0"><div class="r t"><span>Produit</span><span>${nf(l.pots)} pots</span></div>
+    ${Object.entries(l.inLots||{}).filter(([k,v])=>v.lot).map(([k,v])=>`<div class="r"><span>${esc(k)}</span><span>lot ${esc(v.lot)}${v.rec?' · reçu '+frDate(v.rec):''}</span></div>`).join('')||'<div class="r"><span class="note">Lots fournisseurs non renseignés</span><span></span></div>'}
+    ${sh.map(s=>`<div class="r"><span>→ ${esc(s.client)} (${frDate(s.date)})</span><span>${nf(s.pots)} pots</span></div>`).join('')}
+    <div class="r t"><span>Encore en stock</span><span>${nf(lotRem(l))} pots</span></div></div></div>`}).join(''):'<p class="note" style="margin:10px 4px 0">Aucun lot trouvé.</p>';
+}
+function printLabels(id){const l=S.lots.find(x=>x.id===id);if(!l)return;const r=S.recipes.find(x=>x.id===l.rid);const C=S.labelCfg;
+  const pv=document.getElementById('printView');pv.hidden=false;pv.dataset.lot=id;
+  document.getElementById('plW').value=C.w;document.getElementById('plH').value=C.h;document.getElementById('plN').value=lotRem(l)||l.pots;
+  document.getElementById('plTitle').textContent='Étiquettes '+l.no+(r?' · '+r.name:'');layoutLabels()}
+function layoutLabels(){const pv=document.getElementById('printView');const l=S.lots.find(x=>x.id===pv.dataset.lot);if(!l)return;
+  const w=Math.max(15,+document.getElementById('plW').value||50),h=Math.max(8,+document.getElementById('plH').value||20),n=Math.min(3000,Math.max(1,Math.round(+document.getElementById('plN').value||1)));
+  S.labelCfg={w,h};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  const fs=Math.min(h/5.2,w/16);
+  document.getElementById('plSheet').innerHTML=`<style>.lb{width:${w}mm;height:${h}mm;font-size:${fs}mm}</style>`+Array.from({length:n},()=>`<div class="lb"><b>LOT ${esc(l.no)}</b><span>À consommer de préférence avant le / Ten minste houdbaar tot :</span><b>${frDate(l.ddm)}</b></div>`).join('');
+  document.getElementById('plInfo').textContent=n+' étiquettes de '+w+' × '+h+' mm, sur feuilles A4.'}
+
 /* ---------- Fusion des modifications (équipe) ---------- */
 const SEP='\u0001';
 function flat(o,p,out){
@@ -259,6 +331,10 @@ function describe(B,Lo){
     else if(s[0]==='stock')m=`Stock ${s[1]} : ${v(fb[p])} → ${v(fl[p])}`;
     else if(s[0]==='packQty')m=`Quantité ${s[1]} : ${v(fb[p])} → ${v(fl[p])}`;
     else if(s[0]==='suppliers')m=`Fournisseur ${s[1]} : ${v(fl[p])}`;
+    else if(s[0]==='shipments'){if(s[1]==='#ids'){const b=JSON.parse(fb[p]||'[]'),l=JSON.parse(fl[p]||'[]');l.filter(i=>!b.includes(i)).forEach(i=>{const x=Lo.shipments.find(q=>q.id===i);if(x)msgs.push(`Sortie ${nf(x.pots)} pots vers ${x.client}`)});b.filter(i=>!l.includes(i)).forEach(()=>msgs.push('Sortie supprimée'))}continue}
+    else if(s[0]==='lots'&&s[1]!=='#ids'){const x=Lo.lots.find(q=>'[#'+q.id+']'===s[1]);m=`Lot ${x?x.no:''} complété (${s[2]==='qc'?'contrôles':s[2]==='inLots'?'lots fournisseurs':'infos'})`}
+    else if(s[0]==='qcLim')m='Limites qualité modifiées';
+    else if(s[0]==='labelCfg')continue;
     else if(s[0]==='lots'){if(s[1]==='#ids'){const b=JSON.parse(fb[p]||'[]'),l=JSON.parse(fl[p]||'[]');l.filter(i=>!b.includes(i)).forEach(i=>{const x=Lo.lots.find(q=>q.id===i);if(x)msgs.push(`Lot ${x.no} enregistré (${nf(x.pots)} pots)`)});b.filter(i=>!l.includes(i)).forEach(i=>{const x=(B.lots||[]).find(q=>q.id===i);msgs.push(`Lot ${x?x.no:''} supprimé`)})}continue}
     else if(s[0]==='recipes'&&s[1]!=='#ids')m=`Recette ${rn(s[1].slice(2,-1))} modifiée`;
     else if(s[0]==='recipes')m='Liste des recettes modifiée';
@@ -341,12 +417,16 @@ function applyRO(){document.body.classList.toggle('ro',RO());const n=document.ge
 let saveT;
 function persist(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));flash(user?'Enregistré':'Enregistré sur cet appareil')}catch(e){flash('Impossible d’enregistrer sur cet appareil')}schedulePush()}
 function flash(m){const el=document.getElementById('status');el.textContent=m;el.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>el.classList.remove('on'),2200)}
-function renderKeep(){const open=[...document.querySelectorAll('details[data-ri][open]')].map(d=>d.dataset.ri);const lots=[...document.querySelectorAll('#lots details[open] [data-dellot]')].map(b=>b.dataset.dellot);const y=scrollY;renderAll();open.forEach(i=>{const d=document.querySelector(`details[data-ri="${i}"]`);if(d)d.open=true});lots.forEach(id=>{const b=document.querySelector(`[data-dellot="${CSS.escape(id)}"]`);if(b)b.closest('details').open=true});scrollTo(0,y)}
+function renderKeep(){const open=[...document.querySelectorAll('details[data-ri][open]')].map(d=>d.dataset.ri);const lots=[...document.querySelectorAll('#lots details[open]')].map(d=>d.dataset.lotd);const y=scrollY;renderAll();open.forEach(i=>{const d=document.querySelector(`details[data-ri="${i}"]`);if(d)d.open=true});lots.forEach(id=>{const d=document.querySelector(`[data-lotd="${CSS.escape(id)}"]`);if(d)d.open=true});scrollTo(0,y)}
 function changed(full){if(RO())return;clearTimeout(saveT);saveT=setTimeout(persist,400);if(full)renderKeep();else{renderResults();applyRO()}}
 
-document.addEventListener('input',e=>{
+document.addEventListener('input',e=>{if(e.target.closest('#printView')){layoutLabels();return}
   const t=e.target,d=t.dataset,v=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?0:+t.value):t.value;
-  if(t.closest('#lotForm'))return;
+  if(t.closest('#lotForm')||t.closest('#shipForm')||t.closest('#printView'))return;
+  if(t.id==='traceQ'){traceQ=t.value;renderTrace();return}
+  if(d.lqc){const[id,k]=d.lqc.split('|');const l=S.lots.find(x=>x.id===id);if(l){l.qc=l.qc||{};if(t.value==='')delete l.qc[k];else l.qc[k]=k==='seal'?t.value:+t.value;refreshBadge(id);clearTimeout(saveT);saveT=setTimeout(persist,400)}return}
+  if(d.lin){const[id,k,f]=d.lin.split('|');const l=S.lots.find(x=>x.id===id);if(l){l.inLots=l.inLots||{};const v=l.inLots[k]=l.inLots[k]||{};if(t.value)v[f]=t.value;else delete v[f];if(!Object.keys(v).length)delete l.inLots[k];clearTimeout(saveT);saveT=setTimeout(persist,400)}return}
+  if(d.qclim){if(t.value==='')S.qcLim[d.qclim]='';else S.qcLim[d.qclim]=+t.value;clearTimeout(saveT);saveT=setTimeout(persist,400);document.querySelectorAll('[data-badge]').forEach(b=>refreshBadge(b.dataset.badge));return}
   if(d.plan){(S.plan[d.plan]=S.plan[d.plan]||{})[d.f]=Math.max(0,Math.round(v));changed()}
   else if(d.price){if(t.value==='')delete S.prices[d.price];else S.prices[d.price]=Math.max(0,+t.value);clearTimeout(saveT);saveT=setTimeout(persist,400)}
   else if(d.pprice){const[i,k]=d.pprice.split(':');if(S.formats[+i])S.formats[+i][k]=Math.max(0,+t.value||0);clearTimeout(saveT);saveT=setTimeout(persist,400)}
@@ -363,6 +443,9 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{const t=e.target;setTimeout(()=>onChange(t),0)});
 function onChange(t){const d=t.dataset;
+  if(t.closest('#printView')){layoutLabels();return}
+  if(d.lqc&&t.tagName==='SELECT'){const[id]=d.lqc.split('|');const l=S.lots.find(x=>x.id===id);if(l){l.qc=l.qc||{};if(t.value)l.qc.seal=t.value;else delete l.qc.seal;refreshBadge(id);persist()}return}
+  if(d.qclim){renderStock();return}
   if(d.fmt!==undefined&&d.k==='name')changed(true);else if(d.price||d.packq||d.stock||d.pprice)changed(!!d.pprice);else if(d.sup!==undefined){changed();renderSuppliers()}
   else if(t.id==='importFile')importFile(t);
   else if(d.rem!==undefined){S.reminders[+d.rem].d=Math.max(0,Math.round(+t.value||0));changed();renderReminders();applyRO()}
@@ -393,8 +476,15 @@ document.addEventListener('click',async e=>{
     if(!pots){flash('Indique le nombre de pots obtenus');document.getElementById('lfP').focus();return}
     const r=S.recipes.find(x=>x.id===rid);const lot={id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),no:lotNo(rid,date),rid,name:r?r.name:'',date,ddm:addMonths(date,12),batches:bt,pots,fmt,at:Date.now(),by:user?user.email:''};
     if(ded&&r){r.ings.forEach(i=>{const k=norm(i.n);if(k&&S.stock[k]>0)S.stock[k]=Math.max(0,Math.round((S.stock[k]-(+i.g||0)*bt/1000)*100)/100)});['jar','lid','lab:'+rid,'labLid'].forEach(t=>{const k=fmt+':'+t;if(S.stock[k]>0)S.stock[k]=Math.max(0,S.stock[k]-pots)});const f=S.formats.find(x=>x.id===fmt);const k=fmt+':carton';if(f&&f.perCarton>0&&S.stock[k]>0)S.stock[k]=Math.max(0,S.stock[k]-Math.ceil(pots/f.perCarton))}
-    S.lots.push(lot);W.done=[];saveW();document.getElementById('lotForm').dataset.open='';changed(true);flash('Lot '+lot.no+' enregistré');return}
-  if(d.dellot!==undefined){if(d.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer la suppression';return}S.lots=S.lots.filter(l=>l.id!==d.dellot);changed(true);return}
+    S.lots.push(lot);W.done=[];saveW();document.getElementById('lotForm').dataset.open='';changed(true);flash('Lot '+lot.no+' enregistré');const dd=document.querySelector(`[data-lotd="${CSS.escape(lot.id)}"]`);if(dd){dd.open=true;dd.scrollIntoView({behavior:'smooth',block:'start'})}return}
+  if(d.dellot!==undefined){if(d.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer la suppression';return}S.lots=S.lots.filter(l=>l.id!==d.dellot);S.shipments=S.shipments.filter(x=>x.lotId!==d.dellot);changed(true);return}
+  if(d.print!==undefined){printLabels(d.print);return}
+  if(b.id==='plClose'){document.getElementById('printView').hidden=true;return}
+  if(b.id==='plPrint'){layoutLabels();window.print();return}
+  if(b.id==='shSave'){if(RO())return;const c=document.getElementById('shC').value.trim(),lid=document.getElementById('shL').value,n=Math.round(+document.getElementById('shP').value||0),dt=document.getElementById('shD').value||today();const l=S.lots.find(x=>x.id===lid);
+    if(!c){flash('Indique le client');document.getElementById('shC').focus();return}if(!n){flash('Indique le nombre de pots');document.getElementById('shP').focus();return}if(l&&n>lotRem(l)){flash('Il ne reste que '+nf(lotRem(l))+' pots dans ce lot');return}
+    S.shipments.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),date:dt,client:c,lotId:lid,pots:n,at:Date.now(),by:user?user.email:''});changed(true);flash('Sortie enregistrée');return}
+  if(d.delship!==undefined){if(d.sure!=='1'){b.dataset.sure='1';b.textContent='Suppr. ?';b.style.width='auto';b.style.fontSize='13px';return}S.shipments=S.shipments.filter(x=>x.id!==d.delship);changed(true);return}
   if(d.useyield!==undefined){S.recipes[+d.useyield].yieldPots=+d.v;changed(true);flash('Rendement mis à jour');return}
   if(d.mdel!==undefined){if(d.sure!=='1'){b.dataset.sure='1';b.textContent='Retirer ?';b.style.width='auto';b.style.fontSize='14px';return}const{error}=await sb.from('team_members').delete().eq('email',d.mdel);flash(error?'Suppression refusée':'Retiré de l’équipe');renderTeam();return}
   if(d.packreset){delete S.packQty[d.packreset];changed();return}
