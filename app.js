@@ -30,15 +30,15 @@ function calc(){
     per.push({r,fg,rp,rows,rawG,cost});finG+=fg;pots+=rp;
   }
   const list=[...buy.values()].filter(b=>b.g>0).sort((a,b)=>b.g-a.g);
-  let cartons=0,pallets=0,packCost=0;
-  const pack=S.formats.map(f=>{const n=fmt[f.id].pots,c=f.perCarton>0?Math.ceil(n/f.perCarton):0,p=f.perPallet>0?Math.ceil(c/f.perPallet):0;const pj=+f.palJar||0,pl=+f.palLid||0;let pal=0,jq=n,lq=n;if(n>0&&pj>0){pal=Math.max(Math.ceil(n/pj),pl>0?Math.ceil(n/pl):0);jq=pal*pj;lq=pl>0?pal*pl:n}const pc=n>0?jq*(+f.pJar||0)+lq*(+f.pLid||0)+n*((+f.pLab||0)+(+f.pLabLid||0))+c*(+f.pCarton||0)+pal*(+f.palShip||0)+(+f.fixed||0):0;packCost+=pc;cartons+=c;pallets+=p;return{f,n,c,p,pc,pal,jq,lq}});
-  const packList=[];
-  pack.forEach(x=>{if(!x.n)return;const f=x.f,fn=f.name;
-    const byR=per.map(q=>{const n=Math.max(0,+((S.plan[q.r.id]||{})[f.id])||0);return n?q.r.name+' '+nf(n):''}).filter(Boolean).join(', ');
-    [['Bocaux',x.jq,f.pJar,x.pal?nf(x.pal)+' palette'+(x.pal>1?'s':'')+' fournisseur de '+nf(+f.palJar)+' bocaux':''],['Couvercles',x.lq,f.pLid,x.pal&&+f.palLid?nf(x.pal)+' palette'+(x.pal>1?'s':'')+' fournisseur de '+nf(+f.palLid)+' couvercles':''],['Étiquettes pot',x.n,f.pLab,byR],['Étiquettes couvercle',x.n,f.pLabLid,''],['Cartons',x.c,f.pCarton,(+f.perCarton||0)+' pots par carton']]
-      .forEach(([n,q,pu,note])=>packList.push({n:n+', '+fn.toLowerCase(),q,pu:+pu||0,c:q*(+pu||0),note}));
-    if(x.pal&&+f.palShip)packList.push({n:'Livraison palette, '+fn.toLowerCase(),q:x.pal,pu:+f.palShip,c:x.pal*(+f.palShip),note:'par palette de bocaux et couvercles'});
-    if(+f.fixed)packList.push({n:'Port et livraison, '+fn.toLowerCase(),q:1,pu:+f.fixed,c:+f.fixed,note:'compté une fois'});});
+  let cartons=0,pallets=0,packCost=0;const OV=S.packQty||{},packList=[];
+  const pack=S.formats.map(f=>{const n=fmt[f.id].pots,c=f.perCarton>0?Math.ceil(n/f.perCarton):0,p=f.perPallet>0?Math.ceil(c/f.perPallet):0;const pj=+f.palJar||0,pl=+f.palLid||0;let pal=0,jq=n,lq=n;if(n>0&&pj>0){pal=Math.max(Math.ceil(n/pj),pl>0?Math.ceil(n/pl):0);jq=pal*pj;lq=pl>0?pal*pl:n}
+    let pc=0;if(n>0){const fn=f.name.toLowerCase();
+      const byR=per.map(q=>{const m=Math.max(0,+((S.plan[q.r.id]||{})[f.id])||0);return m?q.r.name+' '+nf(m):''}).filter(Boolean).join(', ');
+      const items=[['jar','Bocaux',jq,f.pJar,pal?nf(pal)+' palette'+(pal>1?'s':'')+' fournisseur de '+nf(pj)+' bocaux':''],['lid','Couvercles',lq,f.pLid,pal&&pl?nf(pal)+' palette'+(pal>1?'s':'')+' fournisseur de '+nf(pl)+' couvercles':''],['lab','Étiquettes pot',n,f.pLab,byR],['labLid','Étiquettes couvercle',n,f.pLabLid,''],['carton','Cartons',c,f.pCarton,(+f.perCarton||0)+' pots par carton']];
+      if(pal&&+f.palShip)items.push(['ship','Livraison palette',pal,f.palShip,'par palette de bocaux et couvercles']);
+      items.forEach(([t,lb,auto,pu,note])=>{const key=f.id+':'+t,o=OV[key],q=o===undefined||o===''?auto:Math.max(0,+o);const it={key,n:lb+', '+fn,q,auto,man:q!==auto||(o!==undefined&&o!==''),pu:+pu||0,c:q*(+pu||0),note};packList.push(it);pc+=it.c});
+      if(+f.fixed){packList.push({n:'Port et livraison, '+fn,q:1,pu:+f.fixed,c:+f.fixed,note:'compté une fois'});pc+=+f.fixed}}
+    packCost+=pc;cartons+=c;pallets+=p;return{f,n,c,p,pc,pal,jq,lq}});
   const CO=S.cost||{},perKg=+CO.perKgChili||0,fixedO=+CO.fixed||0,sale=CO.sale||{};
   const perPot={};pack.forEach(x=>{perPot[x.f.id]=x.n?x.pc/x.n:0});
   const revRows=per.map(q=>{const pl=S.plan[q.r.id]||{};let pk=0,sv=0;S.formats.forEach(f=>{const n=Math.max(0,+pl[f.id]||0);pk+=n*(perPot[f.id]||0);sv+=n*(+sale[f.id]||0)});
@@ -98,8 +98,8 @@ function renderResults(){
     <div class="tot" style="margin-top:10px"><div>Total achats <span>HT</span></div><div class="tn">${esc(eur(C.packCost+C.ingCost))}</div></div>`:'';
   document.getElementById('buy').innerHTML=C.list.length?`<div class="list">${C.list.map(b=>{const pr=price(b.n);return `<div class="li${b.p?' chili':''}"><div class="m"><b>${esc(b.n)}</b><small>${esc(b.from.join(', '))}</small></div><div class="q"><b>${nf(kg(b.g),1)} kg</b><small>${pr==null?'prix ?':esc(eur(pr*kg(b.g)))}</small></div><label class="price"><input type="number" min="0" step="0.01" inputmode="decimal" data-price="${esc(b.k)}" value="${pr==null?'':pr}" placeholder="?" aria-label="Prix ${esc(b.n)} en euros par kilo"><span>€/kg</span></label></div>`}).join('')}
     <div class="li sum"><div class="m"><b>Total ingrédients</b><small>${nf(kg(C.rawG),1)} kg</small></div><div class="q"><b>${esc(eur(C.ingCost))}</b></div></div></div>${C.missing.length?`<p class="note" style="margin:8px 4px">Prix manquant : ${esc(C.missing.join(', '))}.</p>`:''}`:`<div class="card note">Aucun pot prévu : remplis le plan de production.</div>`;
-  document.getElementById('buyPack').innerHTML=C.packList.length?`<div class="list">${C.packList.map(x=>`<div class="li"><div class="m"><b>${esc(x.n.charAt(0).toUpperCase()+x.n.slice(1))}</b><small>${nf(x.q)} × ${esc(nf(x.pu,x.pu<1?3:2))} €${x.note?' · '+esc(x.note):''}</small></div><div class="q"><b>${esc(eur(x.c))}</b></div></div>`).join('')}
-    <div class="li sum"><div class="m"><b>Total emballages</b></div><div class="q"><b>${esc(eur(C.packCost))}</b></div></div></div>`:'';
+  document.getElementById('buyPack').innerHTML=C.packList.length?`<div class="list">${C.packList.map(x=>`<div class="li"><div class="m"><b>${esc(x.n.charAt(0).toUpperCase()+x.n.slice(1))}</b><small>${esc(nf(x.pu,x.pu<1?3:2))} € pièce · <b style="display:inline;font-size:inherit;color:var(--ink)">${esc(eur(x.c))}</b>${x.note?' · '+esc(x.note):''}</small>${x.key&&x.man?`<small>Calculé : ${nf(x.auto)} · <button class="ghost" data-packreset="${esc(x.key)}" style="min-height:0;padding:0;font-size:13px">remettre</button></small>`:''}</div>${x.key?`<label class="price" style="width:104px"><input type="number" min="0" step="1" inputmode="numeric" data-packq="${esc(x.key)}" value="${x.q}" aria-label="Quantité ${esc(x.n)}"${x.man?' style="border-color:var(--yel);background:#fff8e6"':''}></label>`:`<div class="q"><b>${nf(x.q)}</b></div>`}</div>`).join('')}
+    <div class="li sum"><div class="m"><b>Total emballages</b></div><div class="q"><b>${esc(eur(C.packCost))}</b></div></div></div><p class="note" style="margin:8px 4px">Les quantités sont calculées automatiquement. Tu peux les changer, la case passe alors en jaune.</p>`:'';
   document.getElementById('detail').innerHTML=C.per.map(p=>`<details class="li-d"><summary class="li"><span class="dot" style="--c:${col(p.r.color)}"></span><div class="m"><b>${esc(p.r.name)}</b><small>${nf(p.r.yieldPots>0&&lotG(p.r)?p.fg/lotG(p.r):0,1)} lots · ${esc(fmtKg(p.rawG))} au total</small></div><div class="q"><b>${esc(eur(p.cost))}</b></div>${CHEV}</summary>
     <div class="sub-list">${p.rows.map(i=>`<div class="r"><span>${esc(i.n)}</span><span><b>${esc(fmtKg(i.g))}</b></span></div>`).join('')}</div></details>`).join('<div style="border-top:1px solid var(--line)"></div>');
   const R=C.rev,sale=((S.cost||{}).sale)||{},hasSale=S.formats.some(f=>+sale[f.id]>0);
@@ -164,16 +164,18 @@ document.addEventListener('input',e=>{
   else if(d.price){S.prices=S.prices||{};if(t.value==='')delete S.prices[d.price];else S.prices[d.price]=Math.max(0,+t.value);clearTimeout(saveT);saveT=setTimeout(persist,400)}
   else if(d.cost){S.cost=S.cost||{};S.cost[d.cost]=Math.max(0,v);changed()}
   else if(d.sale){S.cost=S.cost||{};S.cost.sale=S.cost.sale||{};S.cost.sale[d.sale]=t.value===''?'':Math.max(0,+t.value);changed()}
+  else if(d.packq){S.packQty=S.packQty||{};if(t.value==='')delete S.packQty[d.packq];else S.packQty[d.packq]=Math.max(0,Math.round(+t.value));clearTimeout(saveT);saveT=setTimeout(persist,400)}
   else if(t.id==='loss'){S.loss=Math.max(0,v);changed()}
   else if(d.fmt!==undefined){S.formats[+d.fmt][d.k]=v;changed()}
   else if(d.r!==undefined){const r=S.recipes[+d.r];if(d.i!==undefined)r.ings[+d.i][d.k]=v;else r[d.k]=v;
     if(d.k==='name'||d.k==='color'||d.k==='desc'){const s=t.closest('details').querySelector('summary');s.innerHTML=recipeHead(r)}
     changed()}
 });
-document.addEventListener('change',e=>{const d=e.target.dataset;if(d.fmt!==undefined&&d.k==='name')changed(true);else if(d.price)changed();else if(e.target.id==='importFile')importFile(e.target)});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.fmt!==undefined&&d.k==='name')changed(true);else if(d.price||d.packq)changed();else if(e.target.id==='importFile')importFile(e.target)});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.preset!==undefined){const n=S.recipes.length||1,big=+d.preset;S.recipes.forEach(r=>{S.plan[r.id]={f30:big?Math.round(100000/n):0,f125:big?Math.round(big/n):0}});changed(true)}
+  else if(d.packreset){if(S.packQty)delete S.packQty[d.packreset];changed()}
   else if(d.addIng!==undefined){S.recipes[+d.addIng].ings.push({n:'',g:0});changed(true)}
   else if(d.delIng){const[ri,ii]=d.delIng.split(':').map(Number);S.recipes[ri].ings.splice(ii,1);changed(true)}
   else if(d.delR!==undefined){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer la suppression';return}const r=S.recipes.splice(+d.delR,1)[0];delete S.plan[r.id];changed(true)}
