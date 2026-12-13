@@ -26,6 +26,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const frDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
 const addMonths=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1+n,d);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const PK={jar:'pJar',lid:'pLid',lab:'pLab',labLid:'pLabLid',carton:'pCarton',ship:'palShip',fixed:'fixed'};
 const PACKT={jar:'Bocaux',lid:'Couvercles',lab:'Étiquettes pot',labLid:'Étiquettes couvercle',carton:'Cartons',ship:'Livraison palette',fixed:'Port et livraison'};
 
 /* ---------- Fournisseurs ---------- */
@@ -60,8 +61,8 @@ function calc(){
       const items=[['jar',n,jq,f.pJar,pJ?nf(pJ)+' palette'+(pJ>1?'s':'')+' de '+nf(pj):''],['lid',n,lq,f.pLid,pL?nf(pL)+' palette'+(pL>1?'s':'')+' de '+nf(pl):''],['lab',n,null,f.pLab,byR],['labLid',n,null,f.pLabLid,''],['carton',c,null,f.pCarton,(+f.perCarton||0)+' pots par carton']];
       if(pal&&+f.palShip)items.push(['ship',0,pal,f.palShip,'par palette fournisseur']);
       items.forEach(([t,use,autoQ,pu,note])=>{const key=f.id+':'+t,st=t==='ship'?0:s(t),auto=autoQ==null?Math.max(0,use-st):autoQ,o=OV[key],q=o===undefined||o===''?auto:Math.max(0,+o),u=+pu||0;
-        const it={key,t,n:PACKT[t]+', '+fn,q,auto,man:o!==undefined&&o!=='',stock:st,used:Math.min(st,use),pu:u,c:q*u,note,sup:supplierOf(key)};it.rc=(t==='ship'?q:Math.min(q,Math.max(0,use-it.used))+it.used)*u;packList.push(it);pc+=it.rc;pb+=it.c});
-      if(+f.fixed){const key=f.id+':fixed';packList.push({key:null,skey:key,t:'fixed',n:PACKT.fixed+', '+fn,q:1,pu:+f.fixed,c:+f.fixed,rc:+f.fixed,note:'compté une fois',sup:supplierOf(key)});pc+=+f.fixed;pb+=+f.fixed}}
+        const it={key,fi:S.formats.indexOf(f),pk:PK[t],t,n:PACKT[t]+', '+fn,q,auto,man:o!==undefined&&o!=='',stock:st,used:Math.min(st,use),pu:u,c:q*u,note,sup:supplierOf(key)};it.rc=(t==='ship'?q:Math.min(q,Math.max(0,use-it.used))+it.used)*u;packList.push(it);pc+=it.rc;pb+=it.c});
+      if(+f.fixed){const key=f.id+':fixed';packList.push({key:null,skey:key,fi:S.formats.indexOf(f),pk:'fixed',t:'fixed',n:PACKT.fixed+', '+fn,q:1,pu:+f.fixed,c:+f.fixed,rc:+f.fixed,note:'compté une fois',sup:supplierOf(key)});pc+=+f.fixed;pb+=+f.fixed}}
     packCost+=pc;packBuy+=pb;cartons+=c;pallets+=p;palJ+=pal;return{f,n,c,p,pc,pal}});
   const CO=S.cost||{},perKg=+CO.perKgChili||0,fixedO=+CO.fixed||0,sale=CO.sale||{};
   const perPot={};pack.forEach(x=>{perPot[x.f.id]=x.n?x.pc/x.n:0});
@@ -194,8 +195,9 @@ function renderResults(){
   if(buyMode==='article'){
   document.getElementById('buy').innerHTML=C.list.length?`<div class="list">${C.list.map(b=>{const pr=price(b.n);return `<div class="li${b.p?' chili':''}"><div class="m"><b>${esc(b.n)}</b><small>${b.stock?`Besoin ${nf(kg(b.g),1)} kg · stock ${nf(b.stock,1)} kg`:esc(b.from.join(', '))}</small></div><div class="q"><b>${nf(b.order,1)} kg</b><small>${pr==null?'prix ?':esc(eur(b.oc))}</small></div><label class="price"><input type="number" min="0" step="0.01" inputmode="decimal" data-price="${esc(b.k)}" value="${pr==null?'':pr}" placeholder="?" aria-label="Prix ${esc(b.n)} en euros par kilo"><span>€/kg</span></label></div>`}).join('')}
     <div class="li sum"><div class="m"><b>Total ingrédients</b><small>${nf(C.list.reduce((a,b)=>a+b.order,0),1)} kg à commander</small></div><div class="q"><b>${esc(eur(C.ingBuy))}</b></div></div></div>${C.missing.length?`<p class="note" style="margin:8px 4px">Prix manquant : ${esc(C.missing.join(', '))}.</p>`:''}`:`<div class="card note">Aucun pot prévu : remplis le plan de production.</div>`;
-  document.getElementById('buyPack').innerHTML=C.packList.length?`<div class="list">${C.packList.map(x=>`<div class="li"><div class="m"><b>${esc(x.n.charAt(0).toUpperCase()+x.n.slice(1))}</b><small>${esc(nf(x.pu,x.pu<1?3:2))} € pièce · <b style="display:inline;font-size:inherit;color:var(--ink)">${esc(eur(x.c))}</b>${x.stock?' · stock '+nf(x.stock):''}${x.note?' · '+esc(x.note):''}</small>${x.key&&x.man?`<small>Calculé : ${nf(x.auto)} · <button class="ghost" data-packreset="${esc(x.key)}" style="min-height:0;padding:0;font-size:13px">remettre</button></small>`:''}</div>${x.key?`<label class="price" style="width:104px"><input type="number" min="0" step="1" inputmode="numeric" data-packq="${esc(x.key)}" value="${x.q}" aria-label="Quantité ${esc(x.n)}"${x.man?' style="border-color:var(--yel);background:#fff8e6"':''}></label>`:`<div class="q"><b>${nf(x.q)}</b></div>`}</div>`).join('')}
-    <div class="li sum"><div class="m"><b>Total emballages</b></div><div class="q"><b>${esc(eur(C.packBuy))}</b></div></div></div><p class="note" style="margin:8px 4px">Les quantités sont calculées automatiquement. Tu peux les changer, la case passe alors en jaune.</p>`:'';
+  document.getElementById('buyPack').innerHTML=C.packList.length?`<div class="list">${C.packList.map(x=>`<div class="li pk"><div class="m"><b>${esc(x.n.charAt(0).toUpperCase()+x.n.slice(1))}</b><small>Coût <b style="display:inline;font-size:inherit;color:var(--ink)">${esc(eur(x.c))}</b>${x.stock?' · stock '+nf(x.stock):''}${x.note?' · '+esc(x.note):''}</small>${x.key&&x.man?`<small>Calculé : ${nf(x.auto)} · <button class="ghost" data-packreset="${esc(x.key)}" style="min-height:0;padding:0;font-size:13px">remettre</button></small>`:''}</div>
+    <div class="pin">${x.key?`<label class="price"><input type="number" min="0" step="1" inputmode="numeric" data-packq="${esc(x.key)}" value="${x.q}" aria-label="Quantité ${esc(x.n)}"${x.man?' style="border-color:var(--yel);background:#fff8e6"':''}><span>pc</span></label>`:`<span class="note" style="text-align:right;padding-right:22px">1 fois</span>`}<label class="price"><input type="number" min="0" step="0.001" inputmode="decimal" data-pprice="${x.fi}:${x.pk}" value="${x.pu}" aria-label="Prix ${esc(x.n)}"><span>€/pc</span></label></div></div>`).join('')}
+    <div class="li sum"><div class="m"><b>Total emballages</b></div><div class="q"><b>${esc(eur(C.packBuy))}</b></div></div></div><p class="note" style="margin:8px 4px">Quantités et prix HT modifiables. Une quantité changée à la main passe en jaune. Le prix modifié ici l'est aussi dans Réglages.</p>`:'';
   }else{
     const G=new Map();const add=(s,it)=>{if(!G.has(s))G.set(s,[]);G.get(s).push(it)};
     C.list.forEach(b=>{if(b.order>0)add(b.sup,{n:b.n,q:nf(b.order,b.order<10?2:1)+' kg',c:b.oc})});
@@ -347,6 +349,7 @@ document.addEventListener('input',e=>{
   if(t.closest('#lotForm'))return;
   if(d.plan){(S.plan[d.plan]=S.plan[d.plan]||{})[d.f]=Math.max(0,Math.round(v));changed()}
   else if(d.price){if(t.value==='')delete S.prices[d.price];else S.prices[d.price]=Math.max(0,+t.value);clearTimeout(saveT);saveT=setTimeout(persist,400)}
+  else if(d.pprice){const[i,k]=d.pprice.split(':');if(S.formats[+i])S.formats[+i][k]=Math.max(0,+t.value||0);clearTimeout(saveT);saveT=setTimeout(persist,400)}
   else if(d.packq){if(t.value==='')delete S.packQty[d.packq];else S.packQty[d.packq]=Math.max(0,Math.round(+t.value));clearTimeout(saveT);saveT=setTimeout(persist,400)}
   else if(d.stock){if(t.value===''||+t.value===0)delete S.stock[d.stock];else S.stock[d.stock]=Math.max(0,+t.value);clearTimeout(saveT);saveT=setTimeout(persist,400)}
   else if(d.sup!==undefined){if(t.value.trim())S.suppliers[d.sup]=t.value.trim();else delete S.suppliers[d.sup];clearTimeout(saveT);saveT=setTimeout(persist,400)}
@@ -360,7 +363,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{const t=e.target;setTimeout(()=>onChange(t),0)});
 function onChange(t){const d=t.dataset;
-  if(d.fmt!==undefined&&d.k==='name')changed(true);else if(d.price||d.packq||d.stock)changed();else if(d.sup!==undefined){changed();renderSuppliers()}
+  if(d.fmt!==undefined&&d.k==='name')changed(true);else if(d.price||d.packq||d.stock||d.pprice)changed(!!d.pprice);else if(d.sup!==undefined){changed();renderSuppliers()}
   else if(t.id==='importFile')importFile(t);
   else if(d.rem!==undefined){S.reminders[+d.rem].d=Math.max(0,Math.round(+t.value||0));changed();renderReminders();applyRO()}
   else if(t.id==='prodDate'){S.prodDate=t.value;changed();renderReminders();applyRO()}
