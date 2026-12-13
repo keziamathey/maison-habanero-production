@@ -13,6 +13,9 @@ function fixState(){
   if(!Array.isArray(S.shipments))S.shipments=[];
   if(!S.qcLim||typeof S.qcLim!=='object')S.qcLim={ph:4.2,temp:'',time:''};
   if(!S.labelCfg||typeof S.labelCfg!=='object')S.labelCfg={w:50,h:20};
+  if(!Array.isArray(S.channels)||!S.channels.length){const sl=(S.cost&&S.cost.sale)||{};S.channels=[{id:'dist',name:'Revendeurs',p:{...sl}},{id:'export',name:'Export',p:{}},{id:'direct',name:'Vente directe',p:{}}]}
+  S.channels.forEach(c=>{if(!c.p||typeof c.p!=='object')c.p={}});
+  if(!Array.isArray(S.fixedCosts))S.fixedCosts=[{id:'f1',n:'Loyer / atelier',v:0},{id:'f2',n:'Salaires',v:0},{id:'f3',n:'Assurances',v:0},{id:'f4',n:'Marketing',v:0}];
 }
 fixState();
 const nf=(x,d=0)=>Number(x||0).toLocaleString('fr-BE',{maximumFractionDigits:d,minimumFractionDigits:d});
@@ -77,7 +80,8 @@ function calc(){
 }
 
 /* ---------- Navigation ---------- */
-const TABS=['plan','atelier','stock','achats','revient','reglages'];
+const TABS=['plan','atelier','stock','achats','revient','rentab','recettes','reglages','plus'];
+const MORE=['revient','rentab','recettes','reglages','plus'];
 function tab(){const h=location.hash.slice(1);return TABS.includes(h)?h:'plan'}
 const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 const FMTK=[['g','Poids net (g)','0.1'],['perCarton','Pots par carton','1'],['perPallet','Cartons par palette','1'],['pJar','Bocal €','0.001'],['pLid','Couvercle €','0.001'],['pLab','Étiquette pot €','0.001'],['pLabLid','Étiquette couvercle €','0.001'],['pCarton','Carton €','0.001'],['palJar','Bocaux par palette fourn.','1'],['palLid','Couvercles par palette fourn.','1'],['palShip','Livraison palette €','0.01'],['fixed','Port fixe €','0.01']];
@@ -86,7 +90,7 @@ let buyMode='article';
 
 function renderAll(){
   const t=tab();
-  document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+(t==='revient'?'plan':t)?'page':'false'));
+  document.querySelectorAll('.tabs a').forEach(a=>{const h=a.getAttribute('href').slice(1);a.setAttribute('aria-current',(h===t||(h==='plus'&&MORE.includes(t)&&!matchMedia('(min-width:900px)').matches))?'page':'false')});
   document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==t);
   document.getElementById('planTable').innerHTML=S.recipes.map(r=>`<div class="card rc" style="--c:${col(r.color)}"><div class="rh"><div><b>${esc(r.name)}</b><small>${esc(r.desc)}</small></div><div class="fin" data-fin="${esc(r.id)}"></div></div>
     <div class="fgrid">${S.formats.map(f=>`<label class="fld">${esc(f.name)}<input type="number" min="0" step="1" inputmode="numeric" data-plan="${esc(r.id)}" data-f="${esc(f.id)}" value="${+((S.plan[r.id]||{})[f.id])||0}"></label>`).join('')}</div></div>`).join('')
@@ -100,7 +104,7 @@ function renderAll(){
   document.getElementById('formats').innerHTML=S.formats.map((f,i)=>`<div class="card"><label class="fld" style="margin-bottom:12px">Nom du format<input data-fmt="${i}" data-k="name" value="${esc(f.name)}" style="font-weight:700"></label>
     <div class="fgrid">${FMTK.map(([k,l,s])=>`<label class="fld">${l}<input type="number" min="0" step="${s}" inputmode="decimal" data-fmt="${i}" data-k="${k}" value="${+f[k]||0}"></label>`).join('')}</div></div>`).join('');
   document.querySelectorAll('[data-buymode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.buymode===buyMode));
-  renderAtelier();renderResults();renderSuppliers();renderStock();renderQcLim();applyRO();
+  renderAtelier();renderResults();renderSuppliers();renderStock();renderQcLim();renderRentab();applyRO();
   if(t==='reglages'){renderTeam();renderHistory()}
   wakeCheck();
 }
@@ -222,6 +226,7 @@ function renderResults(){
     ${hasSale&&m!=null?`<span class="mg${m<0?' neg':''}">Marge ${esc(eur(m/pots))} / pot · ${nf(m/x.sale*100,0)} %</span>`:''}</div>`};
   document.getElementById('revList').innerHTML=C.pots?block('Total production','#2a1c18',{ing:C.ingCost,pack:C.packCost,sub:R.sub,tot:R.total,sale:R.sale},C.pots,true)+R.rows.filter(x=>x.pots).map(x=>block(x.r.name,col(x.r.color),x,x.pots)).join(''):'<div class="card note">Aucun pot prévu.</div>';
   window.__last=C;
+  if(document.getElementById('rentView')&&tab()==='rentab')renderRentab();
 }
 function renderSuppliers(){
   const el=document.getElementById('suppliers');if(!el)return;const C=window.__last||calc();
@@ -269,14 +274,14 @@ function renderStock(){
   el.innerHTML=byR.map(x=>`<div class="card rc" style="--c:${col(x.r.color)}"><div class="rh" style="margin-bottom:${x.L.length?8:0}px"><div><b>${esc(x.r.name)}</b><small>${x.L.length} lot${x.L.length>1?'s':''} en stock</small></div><div class="fin">${x.tot.length?x.tot.map(([f,n])=>`${nf(n)}<small class="note" style="display:block">${esc(f.name.replace(/ \(.*\)/,''))}</small>`).join(''):'<small class="note">vide</small>'}</div></div>
     ${x.L.map(l=>`<div class="r sl"><span class="tn">${esc(l.no)} ${badge(l)}</span><span class="tn">${nf(lotRem(l))} · DDM ${frDate(l.ddm)}</span></div>`).join('')}</div>`).join('');
   const clients=[...new Set(S.shipments.map(s=>s.client).filter(Boolean))].sort();
-  const sf=document.getElementById('shipForm');
+  const sf=document.getElementById('shipForm');const lastCh=(S.shipments.slice().sort((a,b)=>(b.at||0)-(a.at||0))[0]||{}).ch;
   sf.innerHTML=live.length?`<datalist id="clientNames">${clients.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><div class="fgrid">
     <label class="fld full">Client<input id="shC" list="clientNames" placeholder="Ex. Via Luna, Delhaize Uccle…"></label>
     <label class="fld full">Lot (le plus ancien en premier)<select id="shL">${live.map(l=>`<option value="${esc(l.id)}">${esc(l.no)} · ${esc((S.recipes.find(r=>r.id===l.rid)||{}).name||'')} · reste ${nf(lotRem(l))} · DDM ${frDate(l.ddm)}</option>`).join('')}</select></label>
-    <label class="fld">Date<input type="date" id="shD" value="${today()}"></label><label class="fld">Pots<input type="number" min="1" step="1" inputmode="numeric" id="shP"></label></div>
+    <label class="fld full">Canal de vente<select id="shK">${S.channels.map(c=>`<option value="${esc(c.id)}" ${c.id===lastCh?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label class="fld">Date<input type="date" id="shD" value="${today()}"></label><label class="fld">Pots<input type="number" min="1" step="1" inputmode="numeric" id="shP"></label></div>
     <button class="pri wide" id="shSave" style="margin-top:12px">Enregistrer la sortie</button>`:'<p class="note" style="margin:0">Aucun produit fini en stock. Enregistre d’abord un lot dans Atelier.</p>';
   const SH=[...S.shipments].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
-  document.getElementById('shipList').innerHTML=SH.length?`<div class="list">${SH.slice(0,80).map(s=>{const l=S.lots.find(x=>x.id===s.lotId);return `<div class="li"><div class="m"><b>${esc(s.client)}</b><small>${frDate(s.date)} · lot ${esc(l?l.no:'?')}</small></div><div class="q"><b>${nf(s.pots)}</b><small>pots</small></div><button class="x" data-delship="${esc(s.id)}" aria-label="Supprimer cette sortie">×</button></div>`}).join('')}</div>`:'<div class="card note">Aucune sortie enregistrée.</div>';
+  document.getElementById('shipList').innerHTML=SH.length?`<div class="list">${SH.slice(0,80).map(s=>{const l=S.lots.find(x=>x.id===s.lotId);return `<div class="li"><div class="m"><b>${esc(s.client)}</b><small>${frDate(s.date)} · lot ${esc(l?l.no:'?')}${s.ch?' · '+esc((S.channels.find(c=>c.id===s.ch)||{}).name||''):''}</small></div><div class="q"><b>${nf(s.pots)}</b><small>pots</small></div><button class="x" data-delship="${esc(s.id)}" aria-label="Supprimer cette sortie">×</button></div>`}).join('')}</div>`:'<div class="card note">Aucune sortie enregistrée.</div>';
   document.getElementById('traceQ').value=traceQ;renderTrace();
 }
 function renderTrace(){
@@ -299,6 +304,47 @@ function layoutLabels(){const pv=document.getElementById('printView');const l=S.
   const fs=Math.min(h/5.2,w/16);
   document.getElementById('plSheet').innerHTML=`<style>.lb{width:${w}mm;height:${h}mm;font-size:${fs}mm}</style>`+Array.from({length:n},()=>`<div class="lb"><b>LOT ${esc(l.no)}</b><span>À consommer de préférence avant le / Ten minste houdbaar tot :</span><b>${frDate(l.ddm)}</b></div>`).join('');
   document.getElementById('plInfo').textContent=n+' étiquettes de '+w+' × '+h+' mm, sur feuilles A4.'}
+
+/* ---------- Rentabilité ---------- */
+let rentCh='';
+function packPP(f,C){const x=(C.pack||[]).find(p=>p.f.id===f.id);if(x&&x.n)return x.pc/x.n;return(+f.pJar||0)+(+f.pLid||0)+(+f.pLab||0)+(+f.pLabLid||0)+(f.perCarton>0?(+f.pCarton||0)/f.perCarton:0)}
+function unitCost(r,f,C){const L=1+(+S.loss||0)/100,lg=lotG(r);if(!lg||!f)return null;let ing=0,ch=0;r.ings.forEach(i=>{const pr=price(i.n);if(pr!=null)ing+=pr*(+i.g||0)/1000;if(i.p)ch+=(+i.g||0)/1000});
+  const perG=(ing+ch*(+(S.cost||{}).perKgChili||0))*L/lg;const fx=C.pots?(+(S.cost||{}).fixed||0)/C.pots:0;return perG*(+f.g||0)+packPP(f,C)+fx}
+const chPrice=(ch,fid)=>{const v=ch&&ch.p?ch.p[fid]:'';return v===''||v==null?null:+v};
+function renderRentab(){
+  const el=document.getElementById('rentView');if(!el)return;const C=window.__last||calc();
+  if(!S.channels.find(c=>c.id===rentCh))rentCh=S.channels[0]?.id||'';const ch=S.channels.find(c=>c.id===rentCh);
+  document.getElementById('rentSeg').innerHTML=S.channels.map(c=>`<button data-rch="${esc(c.id)}" aria-pressed="${c.id===rentCh}" data-ro-ok>${esc(c.name)}</button>`).join('');
+  // prévu
+  let ca=0,co=0,miss=0;const rows=S.recipes.map(r=>{const fs=S.formats.map(f=>{const n=Math.max(0,+((S.plan[r.id]||{})[f.id])||0),u=unitCost(r,f,C),p=chPrice(ch,f.id);if(n){co+=n*(u||0);if(p!=null)ca+=n*p;else miss+=n}return{f,n,u,p}});return{r,fs}});
+  const mb=ca-co,tx=ca?mb/ca*100:0;
+  document.getElementById('rentSum').innerHTML=C.pots?`<div class="hero"><div class="k">Production prévue · ${esc(ch?ch.name:'')}</div><div class="big tn" style="font-size:44px">${esc(eur(mb))}</div><div style="color:#ffe6df;font-size:14px;margin-top:-6px">marge brute${ca?' · '+nf(tx,0)+' % du chiffre d’affaires':''}</div></div>
+    <div class="tiles"><div class="tile"><b>${esc(eur(ca))}</b><span>chiffre d’affaires HT</span></div><div class="tile"><b>${esc(eur(co))}</b><span>coût de revient</span></div></div>${miss?`<p class="note" style="margin:8px 4px">${nf(miss)} pots sans prix de vente pour ce canal : complète les prix plus bas.</p>`:''}`:'<div class="card note">Remplis le plan de production pour voir la rentabilité prévue.</div>';
+  document.getElementById('rentRec').innerHTML=rows.map(({r,fs})=>`<div class="card rc" style="--c:${col(r.color)}"><div class="rh" style="margin-bottom:6px"><div><b>${esc(r.name)}</b><small>${esc(r.desc)}</small></div></div>
+    ${fs.map(({f,u,p})=>{const m=p!=null&&u!=null?p-u:null;return `<div class="rf"><div class="rfh"><span>${esc(f.name)}</span>${m!=null?`<span class="mg${m<0?' neg':''}" style="margin:0">${nf(m/p*100,0)} %</span>`:'<span class="note">prix à définir</span>'}</div>
+      <div class="rfg"><div><small>Coût</small><b>${u==null?'–':esc(eur(u))}</b></div><div><small>Prix</small><b>${p==null?'–':esc(eur(p))}</b></div><div><small>Marge / pot</small><b class="${m!=null&&m<0?'neg':''}">${m==null?'–':esc(eur(m))}</b></div><div><small>Coef.</small><b>${m==null||!u?'–':nf(p/u,2)}</b></div></div></div>`}).join('')}</div>`).join('');
+  // seuil
+  const fixT=S.fixedCosts.reduce((a,x)=>a+(+x.v||0),0);let wm=0,wn=0;
+  rows.forEach(({r,fs})=>fs.forEach(({f,n,u,p})=>{if(p!=null&&u!=null){const w=C.pots?n:(f.id===(r.yieldFmt||'f125')?1:0);wm+=w*(p-u);wn+=w}}));
+  const avgM=wn?wm/wn:0,need=avgM>0?Math.ceil(fixT/avgM):null;
+  document.getElementById('rentBE').innerHTML=`<div class="fcl">${S.fixedCosts.map((x,i)=>`<div class="fcr"><input data-fc="${i}|n" value="${esc(x.n)}" aria-label="Nom du frais"><label class="price" style="width:120px"><input type="number" min="0" step="1" inputmode="decimal" data-fc="${i}|v" value="${x.v||''}" placeholder="0" aria-label="Montant par mois"><span>€/mois</span></label><button class="x" data-delfc="${i}" aria-label="Retirer">×</button></div>`).join('')}</div>
+    <button data-addfc style="margin-top:8px">+ Frais fixe</button>
+    <div class="beres"><div class="r t"><span>Frais fixes par mois</span><span>${esc(eur(fixT))}</span></div><div class="r"><span>Marge moyenne par pot (${esc(ch?ch.name:'')})</span><span>${avgM?esc(eur(avgM)):'–'}</span></div>
+    <div class="bebig">${fixT?(need?`Il faut vendre <b>${nf(need)} pots par mois</b> pour couvrir tes frais fixes.`:'Fixe d’abord des prix de vente supérieurs aux coûts.'):'Ajoute tes frais fixes mensuels (loyer, salaires, assurances…) pour calculer ton seuil.'}</div>
+    ${need&&C.pots?`<p class="note" style="margin:6px 0 0">Ton plan actuel prévoit ${nf(C.pots)} pots, soit ${nf(C.pots/need*100,0)} % de ce seuil.</p>`:''}</div>`;
+  // réalisé
+  const SH=S.shipments.filter(s=>s.ch);const byM=new Map(),byC=new Map();let tCA=0,tM=0;
+  SH.forEach(s=>{const l=S.lots.find(x=>x.id===s.lotId),r=l&&S.recipes.find(x=>x.id===l.rid),f=l&&S.formats.find(x=>x.id===l.fmt),c=S.channels.find(x=>x.id===s.ch);if(!l||!r||!f||!c)return;const p=chPrice(c,f.id);if(p==null)return;const u=unitCost(r,f,C)||0,ca=s.pots*p,m=s.pots*(p-u);tCA+=ca;tM+=m;
+    const k=(s.date||'').slice(0,7);const a=byM.get(k)||{pots:0,ca:0,m:0};a.pots+=s.pots;a.ca+=ca;a.m+=m;byM.set(k,a);const b=byC.get(s.client)||{pots:0,ca:0};b.pots+=s.pots;b.ca+=ca;byC.set(s.client,b)});
+  const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+  document.getElementById('rentReal').innerHTML=byM.size?`<div class="card"><div class="tiles" style="margin:0 0 10px"><div class="tile" style="box-shadow:none;background:var(--soft)"><b>${esc(eur(tCA))}</b><span>chiffre d’affaires</span></div><div class="tile" style="box-shadow:none;background:var(--soft)"><b>${esc(eur(tM))}</b><span>marge brute</span></div></div>
+    ${[...byM].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12).map(([k,a])=>`<div class="r"><span>${MO[+k.slice(5)-1]||''} ${k.slice(0,4)} · ${nf(a.pots)} pots</span><span>${esc(eur(a.ca))} · marge ${esc(eur(a.m))}</span></div>`).join('')}
+    <h4 style="margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)">Meilleurs clients</h4>${[...byC].sort((a,b)=>b[1].ca-a[1].ca).slice(0,5).map(([c,b])=>`<div class="r"><span>${esc(c)}</span><span>${esc(eur(b.ca))}</span></div>`).join('')}</div>`
+    :'<div class="card note">Choisis un canal de vente quand tu enregistres une sortie (onglet Stock) pour suivre ici ton chiffre d’affaires et ta marge réels.</div>';
+  // canaux
+  document.getElementById('rentCh').innerHTML=S.channels.map((c,i)=>`<div class="card"><div class="row" style="flex-wrap:nowrap"><input data-chn="${i}" value="${esc(c.name)}" style="font-weight:700" aria-label="Nom du canal"><button class="x" data-delch="${i}" aria-label="Supprimer le canal">×</button></div>
+    <div class="fgrid" style="margin-top:10px">${S.formats.map(f=>`<label class="fld">Prix HT, ${esc(f.name.toLowerCase())}<input type="number" min="0" step="0.01" inputmode="decimal" data-chp="${i}|${esc(f.id)}" value="${esc(c.p[f.id]??'')}" placeholder="à définir"></label>`).join('')}</div></div>`).join('');
+}
 
 /* ---------- Fusion des modifications (équipe) ---------- */
 const SEP='\u0001';
@@ -334,6 +380,8 @@ function describe(B,Lo){
     else if(s[0]==='shipments'){if(s[1]==='#ids'){const b=JSON.parse(fb[p]||'[]'),l=JSON.parse(fl[p]||'[]');l.filter(i=>!b.includes(i)).forEach(i=>{const x=Lo.shipments.find(q=>q.id===i);if(x)msgs.push(`Sortie ${nf(x.pots)} pots vers ${x.client}`)});b.filter(i=>!l.includes(i)).forEach(()=>msgs.push('Sortie supprimée'))}continue}
     else if(s[0]==='lots'&&s[1]!=='#ids'){const x=Lo.lots.find(q=>'[#'+q.id+']'===s[1]);m=`Lot ${x?x.no:''} complété (${s[2]==='qc'?'contrôles':s[2]==='inLots'?'lots fournisseurs':'infos'})`}
     else if(s[0]==='qcLim')m='Limites qualité modifiées';
+    else if(s[0]==='channels')m='Canaux de vente ou prix modifiés';
+    else if(s[0]==='fixedCosts')m='Frais fixes modifiés';
     else if(s[0]==='labelCfg')continue;
     else if(s[0]==='lots'){if(s[1]==='#ids'){const b=JSON.parse(fb[p]||'[]'),l=JSON.parse(fl[p]||'[]');l.filter(i=>!b.includes(i)).forEach(i=>{const x=Lo.lots.find(q=>q.id===i);if(x)msgs.push(`Lot ${x.no} enregistré (${nf(x.pots)} pots)`)});b.filter(i=>!l.includes(i)).forEach(i=>{const x=(B.lots||[]).find(q=>q.id===i);msgs.push(`Lot ${x?x.no:''} supprimé`)})}continue}
     else if(s[0]==='recipes'&&s[1]!=='#ids')m=`Recette ${rn(s[1].slice(2,-1))} modifiée`;
@@ -426,6 +474,9 @@ document.addEventListener('input',e=>{if(e.target.closest('#printView')){layoutL
   if(t.id==='traceQ'){traceQ=t.value;renderTrace();return}
   if(d.lqc){const[id,k]=d.lqc.split('|');const l=S.lots.find(x=>x.id===id);if(l){l.qc=l.qc||{};if(t.value==='')delete l.qc[k];else l.qc[k]=k==='seal'?t.value:+t.value;refreshBadge(id);clearTimeout(saveT);saveT=setTimeout(persist,400)}return}
   if(d.lin){const[id,k,f]=d.lin.split('|');const l=S.lots.find(x=>x.id===id);if(l){l.inLots=l.inLots||{};const v=l.inLots[k]=l.inLots[k]||{};if(t.value)v[f]=t.value;else delete v[f];if(!Object.keys(v).length)delete l.inLots[k];clearTimeout(saveT);saveT=setTimeout(persist,400)}return}
+  if(d.chn!==undefined){S.channels[+d.chn].name=t.value;clearTimeout(saveT);saveT=setTimeout(persist,400);return}
+  if(d.chp){const[i,f]=d.chp.split('|');if(t.value==='')delete S.channels[+i].p[f];else S.channels[+i].p[f]=Math.max(0,+t.value);clearTimeout(saveT);saveT=setTimeout(persist,400);return}
+  if(d.fc){const[i,k]=d.fc.split('|');S.fixedCosts[+i][k]=k==='v'?Math.max(0,+t.value||0):t.value;clearTimeout(saveT);saveT=setTimeout(persist,400);return}
   if(d.qclim){if(t.value==='')S.qcLim[d.qclim]='';else S.qcLim[d.qclim]=+t.value;clearTimeout(saveT);saveT=setTimeout(persist,400);document.querySelectorAll('[data-badge]').forEach(b=>refreshBadge(b.dataset.badge));return}
   if(d.plan){(S.plan[d.plan]=S.plan[d.plan]||{})[d.f]=Math.max(0,Math.round(v));changed()}
   else if(d.price){if(t.value==='')delete S.prices[d.price];else S.prices[d.price]=Math.max(0,+t.value);clearTimeout(saveT);saveT=setTimeout(persist,400)}
@@ -446,6 +497,7 @@ function onChange(t){const d=t.dataset;
   if(t.closest('#printView')){layoutLabels();return}
   if(d.lqc&&t.tagName==='SELECT'){const[id]=d.lqc.split('|');const l=S.lots.find(x=>x.id===id);if(l){l.qc=l.qc||{};if(t.value)l.qc.seal=t.value;else delete l.qc.seal;refreshBadge(id);persist()}return}
   if(d.qclim){renderStock();return}
+  if(d.chn!==undefined||d.chp||d.fc){renderRentab();applyRO();if(d.chn!==undefined)renderStock();return}
   if(d.fmt!==undefined&&d.k==='name')changed(true);else if(d.price||d.packq||d.stock||d.pprice)changed(!!d.pprice);else if(d.sup!==undefined){changed();renderSuppliers()}
   else if(t.id==='importFile')importFile(t);
   else if(d.rem!==undefined){S.reminders[+d.rem].d=Math.max(0,Math.round(+t.value||0));changed();renderReminders();applyRO()}
@@ -479,11 +531,16 @@ document.addEventListener('click',async e=>{
     S.lots.push(lot);W.done=[];saveW();document.getElementById('lotForm').dataset.open='';changed(true);flash('Lot '+lot.no+' enregistré');const dd=document.querySelector(`[data-lotd="${CSS.escape(lot.id)}"]`);if(dd){dd.open=true;dd.scrollIntoView({behavior:'smooth',block:'start'})}return}
   if(d.dellot!==undefined){if(d.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer la suppression';return}S.lots=S.lots.filter(l=>l.id!==d.dellot);S.shipments=S.shipments.filter(x=>x.lotId!==d.dellot);changed(true);return}
   if(d.print!==undefined){printLabels(d.print);return}
+  if(d.rch!==undefined){rentCh=d.rch;renderRentab();applyRO();return}
+  if(d.addfc!==undefined){S.fixedCosts.push({id:'f'+Date.now().toString(36),n:'',v:0});changed(true);return}
+  if(d.delfc!==undefined){S.fixedCosts.splice(+d.delfc,1);changed(true);return}
+  if(b.id==='addCh'){S.channels.push({id:'c'+Date.now().toString(36),n:'',name:'Nouveau canal',p:{}});changed(true);return}
+  if(d.delch!==undefined){if(S.channels.length<2){flash('Il faut au moins un canal');return}if(d.sure!=='1'){b.dataset.sure='1';b.textContent='Suppr. ?';b.style.width='auto';b.style.fontSize='13px';return}S.channels.splice(+d.delch,1);changed(true);return}
   if(b.id==='plClose'){document.getElementById('printView').hidden=true;return}
   if(b.id==='plPrint'){layoutLabels();window.print();return}
   if(b.id==='shSave'){if(RO())return;const c=document.getElementById('shC').value.trim(),lid=document.getElementById('shL').value,n=Math.round(+document.getElementById('shP').value||0),dt=document.getElementById('shD').value||today();const l=S.lots.find(x=>x.id===lid);
     if(!c){flash('Indique le client');document.getElementById('shC').focus();return}if(!n){flash('Indique le nombre de pots');document.getElementById('shP').focus();return}if(l&&n>lotRem(l)){flash('Il ne reste que '+nf(lotRem(l))+' pots dans ce lot');return}
-    S.shipments.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),date:dt,client:c,lotId:lid,pots:n,at:Date.now(),by:user?user.email:''});changed(true);flash('Sortie enregistrée');return}
+    S.shipments.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),date:dt,client:c,lotId:lid,pots:n,ch:(document.getElementById('shK')||{}).value||'',at:Date.now(),by:user?user.email:''});changed(true);flash('Sortie enregistrée');return}
   if(d.delship!==undefined){if(d.sure!=='1'){b.dataset.sure='1';b.textContent='Suppr. ?';b.style.width='auto';b.style.fontSize='13px';return}S.shipments=S.shipments.filter(x=>x.id!==d.delship);changed(true);return}
   if(d.useyield!==undefined){S.recipes[+d.useyield].yieldPots=+d.v;changed(true);flash('Rendement mis à jour');return}
   if(d.mdel!==undefined){if(d.sure!=='1'){b.dataset.sure='1';b.textContent='Retirer ?';b.style.width='auto';b.style.fontSize='14px';return}const{error}=await sb.from('team_members').delete().eq('email',d.mdel);flash(error?'Suppression refusée':'Retiré de l’équipe');renderTeam();return}
@@ -502,5 +559,5 @@ async function importFile(inp){const f=inp.files&&inp.files[0];if(!f)return;try{
 document.addEventListener('toggle',e=>{if(e.target.id==='lotDet')document.getElementById('lotForm').dataset.open=e.target.open?'1':''},true);
 addEventListener('hashchange',()=>{renderAll();scrollTo(0,0)});
 renderAll();setPill();initSync();
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;location.reload()})});
 }
